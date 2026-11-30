@@ -34,6 +34,68 @@ MODULES = []
 
 AUTO_UNINSTALL = os.environ.get('COOG_AUTO_UNINSTALL')
 
+# Modules that must never be loaded nor activated on a production database
+PRODUCTION_FORBIDDEN_MODULES = {'debug'}
+
+
+def get_forbidden_modules(production):
+    "Return the modules that must not be loaded nor activated"
+    forbidden = {
+        name.strip() for name in (
+            config.get('admin', 'forbidden_modules', default='') or ''
+            ).split(',')
+        if name.strip()}
+    if production:
+        forbidden |= PRODUCTION_FORBIDDEN_MODULES
+    return forbidden
+
+
+def filter_forbidden_modules(modules, states, forbidden):
+    """
+    Return the modules the server must load: an activated forbidden module is
+    not loaded.
+
+    Updates are not filtered: skipping a module during an update would drop
+    its models and leave it impossible to uninstall. Refusing the activation
+    is done by coog_core.
+    """
+    skipped = {
+        name for name in forbidden
+        if name in modules and states.get(name) in {'activated', 'to upgrade'}}
+    for name in sorted(skipped):
+        logger.critical(
+            'Module "%s" is forbidden on this database: not loaded. '
+            'Uninstall it.', name)
+    return set(modules) - skipped
+
+
+def _is_production(transaction):
+    from trytond import backend
+    if not backend.TableHandler.table_exist('ir_configuration'):
+        return False
+    database = transaction.database
+    if backend.name == 'sqlite':
+        return _read_production(database, transaction.connection)
+    # A missing column aborts a PostgreSQL transaction: read on a dedicated
+    # connection to keep the loading transaction usable
+    connection = database.get_connection(readonly=True)
+    try:
+        return _read_production(database, connection)
+    finally:
+        connection.rollback()
+        database.put_connection(connection)
+
+
+def _read_production(database, connection):
+    # Mirror the migration of ir.configuration: an existing database without
+    # the production column is a production one, a database being created
+    # has no configuration record yet
+    cursor = connection.cursor()
+    cursor.execute(*ir_configuration.select(ir_configuration.id, limit=1))
+    if not cursor.fetchone():
+        return False
+    return bool(database.is_production(connection))
+
 
 @cache
 def parse_module_config(name, path=()):
@@ -701,6 +763,18 @@ def load_modules(
                         where=ir_module.state.in_(('activated', 'to upgrade',
                                 'to remove'))))
             modules = {name for (name,) in cursor}
+
+            if not update:
+                candidates = get_forbidden_modules(production=True)
+                cursor.execute(*ir_module.select(
+                        ir_module.name, ir_module.state,
+                        where=ir_module.name.in_(sorted(candidates))))
+                states = dict(cursor)
+                if candidates & modules:
+                    modules = filter_forbidden_modules(
+                        modules, states,
+                        get_forbidden_modules(_is_production(transaction)))
+
             graph = None
             while graph is None:
                 modules.update(update)
