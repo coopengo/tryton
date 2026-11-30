@@ -19,7 +19,8 @@ from sql.operators import Concat
 
 from trytond import __series__, config, convert, tools
 from trytond.const import MODULES_GROUP
-from trytond.exceptions import MissingDependenciesException
+from trytond.exceptions import (
+    ForbiddenModulesException, MissingDependenciesException)
 from trytond.transaction import Transaction
 
 logger = logging.getLogger(__name__)
@@ -67,6 +68,17 @@ def filter_forbidden_modules(modules, states, forbidden):
             'Module "%s" is forbidden on this database: not loaded. '
             'Uninstall it.', name)
     return set(modules) - skipped
+
+
+def check_forbidden_activation(name, state, production):
+    """
+    Raise ForbiddenModulesException when a forbidden module is being
+    activated. Upgrading or removing an activated module stays allowed.
+    """
+    if state in {'activated', 'to upgrade', 'to remove'}:
+        return
+    if name in get_forbidden_modules(production):
+        raise ForbiddenModulesException({name})
 
 
 def _is_production(transaction):
@@ -764,7 +776,8 @@ def load_modules(
                                 'to remove'))))
             modules = {name for (name,) in cursor}
 
-            if not update:
+            # Test databases are flagged production when created on SQLite
+            if not update and not pool.test:
                 candidates = get_forbidden_modules(production=True)
                 cursor.execute(*ir_module.select(
                         ir_module.name, ir_module.state,

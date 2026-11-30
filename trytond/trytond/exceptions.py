@@ -71,3 +71,13 @@ class MissingDependenciesException(TrytonException):
 
     def __str__(self):
         return 'Missing dependencies: %s' % ' '.join(self.missings)
+
+
+class ForbiddenModulesException(TrytonException):
+
+    def __init__(self, modules):
+        self.modules = modules
+
+    def __str__(self):
+        return 'Modules forbidden on this database: %s' % ' '.join(
+            sorted(self.modules))
