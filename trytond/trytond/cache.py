@@ -258,6 +258,8 @@ class MemoryCache(BaseCache):
 
         database = transaction.database
         dbname = database.name
+        if dbname not in Pool._pools:
+            return
         if not _clear_timeout and database.has_channel():
             pid = os.getpid()
             with cls._listener_lock[pid]:
