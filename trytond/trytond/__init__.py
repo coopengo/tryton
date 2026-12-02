@@ -5,6 +5,8 @@ import time
 import warnings
 from email import charset
 
+from ._safe_genshi import genshi_patch
+
 __version__ = "5.6.4"
 
 os.environ['TZ'] = 'UTC'
@@ -16,3 +18,5 @@ if time.tzname[0] != 'UTC':
 
 # set email encoding for utf-8 to 'quoted-printable'
 charset.add_charset('utf-8', charset.QP, charset.QP)
+
+genshi_patch()
