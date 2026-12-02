@@ -60,6 +60,8 @@ def record_cache_size(transaction):
 
 
 def check_access(func=None, *, _access=True):
+    from trytond import tx
+
     if func:
         @wraps(func)
         def wrapper(*args, **kwargs):
@@ -67,7 +69,7 @@ def check_access(func=None, *, _access=True):
                 return func(*args, **kwargs)
         return wrapper
     else:
-        return Transaction().set_context(_check_access=_access)
+        return tx.transaction.set_context(_check_access=_access)
 
 
 def without_check_access(func=None):
@@ -75,6 +77,8 @@ def without_check_access(func=None):
 
 
 def active_records(func=None, *, _test=True):
+    from trytond import tx
+
     if func:
         @wraps(func)
         def wrapper(*args, **kwargs):
@@ -82,7 +86,7 @@ def active_records(func=None, *, _test=True):
                 return func(*args, **kwargs)
         return wrapper
     else:
-        return Transaction().set_context(active_test=_test)
+        return tx.transaction.set_context(active_test=_test)
 
 
 def inactive_records(func=None):
@@ -312,7 +316,7 @@ class Transaction(object):
                 _cache_model,
                 lambda name: LRUDict(
                     record_cache_size(self),
-                    Pool().get(name)._record),
+                    tx.pool.get(name)._record),
                 default_factory_with_key=True))
         # Keep last used cache references to allow to pre-fill them
         self._cache_deque.append(cache)
@@ -491,9 +495,9 @@ class Transaction(object):
             autocommit=autocommit, **extras)
 
     def _store_log_records(self):
-        from trytond.pool import Pool
+        from trytond import tx
         if self.log_records:
-            pool = Pool()
+            pool = tx.pool
             Log = pool.get('ir.model.log')
             with without_check_access():
                 Log.save(self.log_records)
@@ -504,9 +508,9 @@ class Transaction(object):
             self.log_records.clear()
 
     def _remove_warnings(self):
-        from trytond.pool import Pool
+        from trytond import tx
         if self.check_warnings:
-            pool = Pool()
+            pool = tx.pool
             Warning_ = pool.get('res.user.warning')
             with without_check_access():
                 warnings = Warning_.browse(
@@ -606,8 +610,8 @@ class Transaction(object):
     @property
     def language(self):
         def get_language():
-            from trytond.pool import Pool
-            Config = Pool().get('ir.configuration')
+            from trytond import tx
+            Config = tx.pool.get('ir.configuration')
             return Config.get_language()
         if self.context:
             return self.context.get('language') or get_language()
