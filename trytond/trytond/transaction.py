@@ -309,7 +309,7 @@ class Transaction(object):
 
     def get_cache(self):
         from trytond.cache import LRUDict
-        from trytond.pool import Pool
+        from trytond import tx
         cache = self.cache.setdefault(
             self._cache_key(),
             LRUDict(
