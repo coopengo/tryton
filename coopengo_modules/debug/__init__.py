@@ -17,22 +17,26 @@ logger = logging.getLogger('trytond:debug_module')
 
 def refuse_activation_in_production(pool, update):
     '''
-        Refuse the activation of debug on a database where it is forbidden
-        (production flag or [admin] forbidden_modules), whatever the path:
-        client, asynchronous upgrade or trytond-admin. Called before the
-        state of the module is written, so it is still the previous one.
+        Refuse the activation of debug on a production database, whatever the
+        path: client, asynchronous upgrade or trytond-admin. Called before the
+        state of the module is written, so it is still the previous one: an
+        activated module can still be upgraded or removed.
     '''
     # Test databases are flagged production when created on SQLite
     if update != 'debug' or pool.test:
         return
 
-    from trytond.modules import check_forbidden_activation
+    from trytond.exceptions import UserError
 
     Module = pool.get('ir.module')
     Configuration = pool.get('ir.configuration')
     modules = Module.search([('name', '=', 'debug')])
     state = modules[0].state if modules else None
-    check_forbidden_activation('debug', state, Configuration(1).production)
+    if state in {'activated', 'to upgrade', 'to remove'}:
+        return
+    if Configuration(1).production:
+        raise UserError(
+            'The debug module can not be activated on a production database.')
 
 
 def set_method_names_for_profiling(pool, update):

@@ -19,8 +19,7 @@ from sql.operators import Concat
 
 from trytond import __series__, config, convert, tools
 from trytond.const import MODULES_GROUP
-from trytond.exceptions import (
-    ForbiddenModulesException, MissingDependenciesException)
+from trytond.exceptions import MissingDependenciesException
 from trytond.transaction import Transaction
 
 logger = logging.getLogger(__name__)
@@ -34,51 +33,6 @@ MODULES_PATH = os.path.abspath(os.path.dirname(__file__))
 MODULES = []
 
 AUTO_UNINSTALL = os.environ.get('COOG_AUTO_UNINSTALL')
-
-# Modules that must never be loaded nor activated on a production database
-PRODUCTION_FORBIDDEN_MODULES = {'debug'}
-
-
-def get_forbidden_modules(production):
-    "Return the modules that must not be loaded nor activated"
-    forbidden = {
-        name.strip() for name in (
-            config.get('admin', 'forbidden_modules', default='') or ''
-            ).split(',')
-        if name.strip()}
-    if production:
-        forbidden |= PRODUCTION_FORBIDDEN_MODULES
-    return forbidden
-
-
-def filter_forbidden_modules(modules, states, forbidden):
-    """
-    Return the modules the server must load: an activated forbidden module is
-    not loaded.
-
-    Updates are not filtered: skipping a module during an update would drop
-    its models and leave it impossible to uninstall. Refusing the activation
-    is done by coog_core.
-    """
-    skipped = {
-        name for name in forbidden
-        if name in modules and states.get(name) in {'activated', 'to upgrade'}}
-    for name in sorted(skipped):
-        logger.critical(
-            'Module "%s" is forbidden on this database: not loaded. '
-            'Uninstall it.', name)
-    return set(modules) - skipped
-
-
-def check_forbidden_activation(name, state, production):
-    """
-    Raise ForbiddenModulesException when a forbidden module is being
-    activated. Upgrading or removing an activated module stays allowed.
-    """
-    if state in {'activated', 'to upgrade', 'to remove'}:
-        return
-    if name in get_forbidden_modules(production):
-        raise ForbiddenModulesException({name})
 
 
 def _is_production(transaction):
@@ -776,17 +730,15 @@ def load_modules(
                                 'to remove'))))
             modules = {name for (name,) in cursor}
 
-            # Test databases are flagged production when created on SQLite
-            if not update and not pool.test:
-                candidates = get_forbidden_modules(production=True)
-                cursor.execute(*ir_module.select(
-                        ir_module.name, ir_module.state,
-                        where=ir_module.name.in_(sorted(candidates))))
-                states = dict(cursor)
-                if candidates & modules:
-                    modules = filter_forbidden_modules(
-                        modules, states,
-                        get_forbidden_modules(_is_production(transaction)))
+            # The debug module is never loaded by the server on a production
+            # database. Updates still load it so that it can be uninstalled.
+            # Test databases are flagged production when created on SQLite.
+            if (not update and not pool.test and 'debug' in modules
+                    and _is_production(transaction)):
+                logger.critical(
+                    'Module "debug" is not loaded on a production database: '
+                    'uninstall it.')
+                modules.discard('debug')
 
             graph = None
             while graph is None:
