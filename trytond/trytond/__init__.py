@@ -6,6 +6,8 @@ import time
 import warnings
 from email import charset
 
+from ._safe_genshi import genshi_patch
+
 __version__ = "6.0.3"
 
 os.environ.setdefault('TRYTOND_APPNAME', os.path.basename(sys.argv[0]))
@@ -18,3 +20,5 @@ if time.tzname[0] != 'UTC':
 
 # set email encoding for utf-8 to 'quoted-printable'
 charset.add_charset('utf-8', charset.QP, charset.QP)
+
+genshi_patch()
