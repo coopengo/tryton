@@ -47,7 +47,6 @@ def register():
             set_method_names_for_profiling,
             name_one2many_gets,
             activate_auto_profile,
-            enable_debug_views,
             module='debug')
     except AttributeError:
         logger.warning('Post init hooks disabled')
@@ -359,87 +358,3 @@ def detect_api_changes(pool):
                         and 'trytond.pool' not in str(module)):
                     logger.warning('    %s : %s' % (
                             m_name(module), str(arg_data[:-1])))
-
-
-def enable_debug_views(pool, update):
-    if update:
-        return
-
-    from trytond.config import config
-
-    enabled = config.getboolean('debug', 'debug_views')
-    if not enabled:
-        return
-
-    logger.warning('Enabling debugging views')
-
-    from trytond.model import ModelView, ModelSQL, fields
-    from trytond.transaction import Transaction
-
-    previous_fields_view_get = ModelView.fields_view_get.__func__
-
-    @classmethod
-    def patched_fields_view_get(cls, view_id=None, view_type='form',
-            level=None):
-        if not Transaction().context.get('developper_view'):
-            return previous_fields_view_get(cls, view_id, view_type, level)
-        if not issubclass(cls, ModelSQL):
-            return previous_fields_view_get(cls, view_id, view_type, level)
-
-        # Specific feature in tryton fork
-        expand_toolbar = bool(
-            Pool().get('ir.module').search([('name', '=', 'coog_core')]))
-        result = {
-            'model': cls.__name__,
-            'type': view_type,
-            'field_childs': None,
-            'view_id': 0,
-            }
-        xml = '<?xml version="1.0"?>'
-        fnames = []
-        if view_type == 'tree':
-            xml += '<tree>'
-            xml += '<field name="id"/>'
-            xml += '<field name="rec_name" expand="1"/>'
-            xml += '</tree>'
-            fnames += ['rec_name', 'id']
-        else:
-            res = cls.fields_get()
-            xml += '<form col="2">'
-            for fname in sorted(res):
-                if res[fname]['type'] in ('timestamp'):
-                    continue
-                relation = res[fname].get('relation', None)
-                if relation:
-                    Target = Pool().get(relation)
-                    if not issubclass(Target, ModelView):
-                        continue
-                if res[fname]['type'] in (
-                        'one2many', 'many2many', 'text', 'dict'):
-                    xml += '<separator name="%s" colspan="2"/>' % fname
-                    xml += '<field name="%s" colspan="2"' % fname
-                    if expand_toolbar:
-                        # expand_toolbar is available
-                        xml += ' height="200" expand_toolbar="0"/>'
-                    else:
-                        xml += ' height="200"/>'
-                else:
-                    xml += '<label name="%s"/><field name="%s"/>' % (
-                        fname, fname)
-                fnames.append(fname)
-            xml += '</form>'
-        result['arch'] = xml
-        result['fields'] = cls.fields_get(fnames)
-        for fname in fnames:
-            name = result['fields'][fname]['string'] + ' (%s)' % fname
-            if issubclass(type(cls._fields[fname]), fields.Function):
-                name += ' [Function]'
-            result['fields'][fname].update({
-                    'string': name,
-                    'states': {'readonly': True},
-                    'on_change': [],
-                    'on_change_with': [],
-                    })
-        return result
-
-    setattr(ModelView, 'fields_view_get', patched_fields_view_get)
