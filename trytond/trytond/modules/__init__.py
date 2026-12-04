@@ -35,34 +35,6 @@ MODULES = []
 AUTO_UNINSTALL = os.environ.get('COOG_AUTO_UNINSTALL')
 
 
-def _is_production(transaction):
-    from trytond import backend
-    if not backend.TableHandler.table_exist('ir_configuration'):
-        return False
-    database = transaction.database
-    if backend.name == 'sqlite':
-        return _read_production(database, transaction.connection)
-    # A missing column aborts a PostgreSQL transaction: read on a dedicated
-    # connection to keep the loading transaction usable
-    connection = database.get_connection(readonly=True)
-    try:
-        return _read_production(database, connection)
-    finally:
-        connection.rollback()
-        database.put_connection(connection)
-
-
-def _read_production(database, connection):
-    # Mirror the migration of ir.configuration: an existing database without
-    # the production column is a production one, a database being created
-    # has no configuration record yet
-    cursor = connection.cursor()
-    cursor.execute(*ir_configuration.select(ir_configuration.id, limit=1))
-    if not cursor.fetchone():
-        return False
-    return bool(database.is_production(connection))
-
-
 @cache
 def parse_module_config(name, path=()):
     "Return a ConfigParser instance and directory of the module"
@@ -729,17 +701,6 @@ def load_modules(
                         where=ir_module.state.in_(('activated', 'to upgrade',
                                 'to remove'))))
             modules = {name for (name,) in cursor}
-
-            # The debug module is never loaded by the server on a production
-            # database. Updates still load it so that it can be uninstalled.
-            # Test databases are flagged production when created on SQLite.
-            if (not update and not pool.test and 'debug' in modules
-                    and _is_production(transaction)):
-                logger.critical(
-                    'Module "debug" is not loaded on a production database: '
-                    'uninstall it.')
-                modules.discard('debug')
-
             graph = None
             while graph is None:
                 modules.update(update)
