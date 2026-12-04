@@ -348,13 +348,16 @@ class Model(URLMixin, PoolBase, metaclass=ModelMeta):
         return copied
 
     def __getattr__(self, name):
-        if name.startswith('__') and name.endswith('__'):
-            raise AttributeError
+        values = self._values
+        if (values is None
+                or (name.startswith('__') and name.endswith('__'))):
+            raise AttributeError(
+                f"{self.__name__} Model has no attribute {name!r}")
         try:
-            return self._values[name]
-        except (KeyError, TypeError):
-            raise AttributeError("'%s' Model has no attribute '%s': %s"
-                % (self.__name__, name, self._values))
+            return values[name]
+        except KeyError:
+            raise AttributeError(
+                f"{self.__name__} Model has no attribute {name!r}")
 
     def __contains__(self, name):
         return name in self._fields
@@ -525,7 +528,7 @@ def record(name, field_names):
                 "Field names cannot start with an underscore: %r" % name)
     field_names = tuple(map(sys.intern, field_names))
     type_dict = {
-        '__slots__': field_names,
+        '__slots__': frozenset(field_names),
         '__init__': __init__,
         '__getitem__': _getitem,
         '__setitem__': _setitem,
