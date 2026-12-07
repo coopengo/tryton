@@ -6,7 +6,6 @@ import os
 import urllib.parse
 from getpass import getuser
 
-import __main__ as main
 
 __all__ = ['config', 'get_hostname', 'get_port', 'split_netloc',
     'parse_listen', 'parse_uri']

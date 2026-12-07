@@ -1,6 +1,7 @@
 # This file is part of Tryton.  The COPYRIGHT file at the top level of
 # this repository contains the full copyright notices and license terms.
 
+from trytond import tx
 from trytond.model import ModelSQL, fields
 from trytond.pool import Pool
 from trytond.transaction import with_savepoint
@@ -19,7 +20,7 @@ class SavepointLogging(ModelSQL):
 
     @classmethod
     def new(cls, value):
-        pool = Pool()
+        pool = tx.pool
         Savepoint = pool.get('test.savepoint.logging')
 
         sp = Savepoint(value=value)

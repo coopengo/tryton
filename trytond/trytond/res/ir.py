@@ -1,8 +1,8 @@
 # This file is part of Tryton.  The COPYRIGHT file at the top level of
 # this repository contains the full copyright notices and license terms.
 
+from trytond import tx
 from trytond.pool import PoolMeta
-from trytond.transaction import Transaction
 
 
 class Rule(metaclass=PoolMeta):
@@ -12,12 +12,12 @@ class Rule(metaclass=PoolMeta):
     def _get_context(cls, model_name):
         context = super()._get_context(model_name)
         if model_name in {'res.user.warning', 'res.user.application'}:
-            context['user_id'] = Transaction().user
+            context['user_id'] = tx.transaction.user
         return context
 
     @classmethod
     def _get_cache_key(cls, model_names):
         key = super()._get_cache_key(model_names)
         if model_names & {'res.user.warning', 'res.user.application'}:
-            key = (*key, Transaction().user)
+            key = (*key, tx.transaction.user)
         return key

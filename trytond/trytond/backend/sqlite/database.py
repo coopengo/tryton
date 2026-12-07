@@ -24,11 +24,11 @@ from sql.functions import (
     Substring, Trim)
 from sql.operators import Equal
 
+from trytond import tx
 from trytond import __series__
 from trytond.backend.database import DatabaseInterface, SQLType
 from trytond.config import config, parse_uri
 from trytond.tools import safe_join
-from trytond.transaction import Transaction
 
 __all__ = [
     'Database',
@@ -246,7 +246,7 @@ def replace(text, pattern, replacement):
 
 
 def now():
-    transaction = Transaction()
+    transaction = tx.transaction
     return _nows.setdefault(transaction, {}).setdefault(
         transaction.started_at, dt.datetime.now().isoformat(' '))
 

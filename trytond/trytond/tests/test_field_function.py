@@ -3,10 +3,9 @@
 
 from unittest.mock import patch
 
-from trytond.pool import Pool
+from trytond import tx
 from trytond.tests.test_tryton import (
     TestCase, activate_module, with_transaction)
-from trytond.transaction import Transaction
 
 
 class FieldFunctionTestCase(TestCase):
@@ -19,7 +18,7 @@ class FieldFunctionTestCase(TestCase):
 
     @with_transaction()
     def test_definition(self):
-        pool = Pool()
+        pool = tx.pool
         Model = pool.get('test.function.definition')
 
         definition = Model.function.definition(Model, 'en')
@@ -43,7 +42,7 @@ class FieldFunctionTestCase(TestCase):
     @with_transaction()
     def test_accessor(self):
         "Test accessing field on unsaved instance"
-        pool = Pool()
+        pool = tx.pool
         Model = pool.get('test.function.accessor')
         Target = pool.get('test.function.accessor.target')
 
@@ -57,7 +56,7 @@ class FieldFunctionTestCase(TestCase):
     @with_transaction()
     def test_getter(self):
         "Test getter"
-        pool = Pool()
+        pool = tx.pool
         Model = pool.get('test.function.getter')
 
         record = Model()
@@ -71,13 +70,13 @@ class FieldFunctionTestCase(TestCase):
     @with_transaction()
     def test_getter_context(self):
         "Test getter context"
-        pool = Pool()
+        pool = tx.pool
         Model = pool.get('test.function.getter_context')
 
         record = Model()
         record.save()
 
-        with Transaction().set_context(language='en', test='foo'):
+        with tx.transaction.set_context(language='en', test='foo'):
             record = Model(record.id)
 
         self.assertEqual(record.function_with_context, 'en - foo')
@@ -86,10 +85,10 @@ class FieldFunctionTestCase(TestCase):
     @with_transaction()
     def test_getter_cached_readonly_transaction(self):
         "Test getter cached in read only transaction"
-        pool = Pool()
+        pool = tx.pool
         Model = pool.get('test.function.getter_context')
 
-        with Transaction().new_transaction(readonly=True), \
+        with tx.transaction.new_transaction(readonly=True), \
                 patch.object(Model, 'getter') as getter:
             record, = Model.search([], limit=1)
             record.function_with_context
@@ -97,7 +96,7 @@ class FieldFunctionTestCase(TestCase):
             self.assertEqual(getter.call_count, 2)
 
             getter.reset_mock()
-            with Transaction().set_context(test='foo'):
+            with tx.transaction.set_context(test='foo'):
                 record = Model(record.id)
             record.function_with_context
             record.function_without_context
@@ -105,7 +104,7 @@ class FieldFunctionTestCase(TestCase):
 
             getter.reset_mock()
             # Change transaction key context
-            with Transaction().set_context(language='en'):
+            with tx.transaction.set_context(language='en'):
                 record = Model(record.id)
             record.function_with_context
             record.function_without_context
@@ -114,7 +113,7 @@ class FieldFunctionTestCase(TestCase):
     @with_transaction()
     def test_getter_local_cache(self):
         "Test getter use local cache"
-        pool = Pool()
+        pool = tx.pool
         Model = pool.get('test.function.getter_local_cache')
 
         record = Model()

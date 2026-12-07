@@ -8,6 +8,7 @@ from email.message import EmailMessage, Message
 from email.utils import formatdate
 from urllib.parse import parse_qs, unquote_plus
 
+from trytond import tx
 from trytond.config import config, parse_uri
 from trytond.transaction import Transaction
 from trytond.model.exceptions import ValidationError
@@ -32,7 +33,7 @@ def send_message_transactional(
         msg, from_addr=None, to_addrs=None, transaction=None, datamanager=None,
         strict=False):
     if transaction is None:
-        transaction = Transaction()
+        transaction = tx.transaction
     assert isinstance(transaction, Transaction), transaction
     if datamanager is None:
         datamanager = SMTPDataManager(strict=strict)

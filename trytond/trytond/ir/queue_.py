@@ -6,12 +6,12 @@ from sql import Literal, Null, With
 from sql.aggregate import Min
 from sql.functions import CurrentTimestamp, Extract
 
+from trytond import tx
 from trytond.config import config
 from trytond.model import Index, ModelSQL, fields
-from trytond.pool import Pool
 from trytond.tools import grouped_slice
 from trytond.transaction import (
-    Transaction, inactive_records, without_check_access)
+    inactive_records, without_check_access)
 
 has_worker = config.getboolean('queue', 'worker', default=False)
 clean_days = config.getint('queue', 'clean_days', default=30)
@@ -63,7 +63,7 @@ class Queue(ModelSQL):
 
     @classmethod
     def push(cls, name, data, scheduled_at=None, expected_at=None):
-        transaction = Transaction()
+        transaction = tx.transaction
         database = transaction.database
         cursor = transaction.connection.cursor()
         with without_check_access():
@@ -149,8 +149,8 @@ class Queue(ModelSQL):
         return task_id, seconds
 
     def run(self):
-        transaction = Transaction()
-        Model = Pool().get(self.data['model'])
+        transaction = tx.transaction
+        Model = tx.pool.get(self.data['model'])
         with transaction.set_user(self.data['user']), \
                 transaction.set_context(
                     self.data['context'], _skip_warnings=True):
@@ -213,7 +213,7 @@ class _Method(object):
         self.__name = name
 
     def __call__(self, instances, *args, **kwargs):
-        transaction = Transaction()
+        transaction = tx.transaction
         context = transaction.context.copy()
         name = context.pop('queue_name', 'default')
         now = datetime.datetime.now()

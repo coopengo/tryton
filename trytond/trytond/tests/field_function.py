@@ -1,9 +1,9 @@
 # This file is part of Tryton.  The COPYRIGHT file at the top level of
 # this repository contains the full copyright notices and license terms.
 
+from trytond import tx
 from trytond.model import ModelSQL, ModelStorage, fields
 from trytond.pool import Pool
-from trytond.transaction import Transaction
 
 
 class FunctionDefinition(ModelStorage):
@@ -80,7 +80,7 @@ class FunctionGetterContext(ModelSQL):
         'getter', getter_with_context=False)
 
     def getter(self, name):
-        context = Transaction().context
+        context = tx.transaction.context
         return '%s - %s' % (
             context.get('language', 'empty'), context.get('test', 'empty'))
 

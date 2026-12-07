@@ -3,16 +3,15 @@
 import json
 from collections import OrderedDict
 
+from trytond import tx
 from trytond.cache import Cache
 from trytond.config import config
 from trytond.i18n import gettext, lazy_gettext
 from trytond.model import fields
 from trytond.model.exceptions import ValidationError
-from trytond.pool import Pool
 from trytond.pyson import Eval, PYSONDecoder
 from trytond.rpc import RPC
 from trytond.tools import slugify
-from trytond.transaction import Transaction
 
 _request_timeout = config.getint('request', 'timeout', default=0)
 _request_records_limit = config.getint('request', 'records_limit')
@@ -169,7 +168,7 @@ class DictSchemaMixin(object):
 
     @classmethod
     def get_keys(cls, records):
-        pool = Pool()
+        pool = tx.pool
         Config = pool.get('ir.configuration')
         keys = []
         for record in records:
@@ -183,7 +182,7 @@ class DictSchemaMixin(object):
                 'sequence': getattr(record, 'sequence', record.name),
                 }
             if record.type_ in {'selection', 'multiselection'}:
-                with Transaction().set_context(language=Config.get_language()):
+                with tx.transaction.set_context(language=Config.get_language()):
                     english_key = cls(record.id)
                     selection = OrderedDict(json.loads(
                             english_key.selection_json))
@@ -224,7 +223,7 @@ class DictSchemaMixin(object):
         cls._relation_fields_cache.clear()
 
     def format(self, value, lang=None):
-        pool = Pool()
+        pool = tx.pool
         Lang = pool.get('ir.lang')
         if lang is None:
             lang = Lang.get()

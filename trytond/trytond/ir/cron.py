@@ -11,12 +11,12 @@ from dateutil.relativedelta import relativedelta
 from sql import Literal
 from sql.conditionals import Coalesce
 
+from trytond import tx
 from trytond import backend
 from trytond.config import config
 from trytond.exceptions import UserError, UserWarning
 from trytond.model import (
     DeactivableMixin, Index, ModelSQL, ModelView, dualmethod, fields)
-from trytond.pool import Pool
 from trytond.pyson import Eval
 from trytond.status import processing
 from trytond.tools import grouped_slice, reduce_ids
@@ -123,7 +123,7 @@ class Cron(DeactivableMixin, ModelSQL, ModelView):
 
     @classmethod
     def get_running(cls, crons, name):
-        transaction = Transaction()
+        transaction = tx.transaction
         database = transaction.database
         table = cls.__table__()
 
@@ -187,7 +187,7 @@ class Cron(DeactivableMixin, ModelSQL, ModelView):
     @dualmethod
     @ModelView.button
     def run_once(cls, crons):
-        pool = Pool()
+        pool = tx.pool
         for cron in crons:
             model, method = cron.method.split('|')
             Model = pool.get(model)
@@ -208,7 +208,7 @@ class Cron(DeactivableMixin, ModelSQL, ModelView):
             with Transaction().start(
                     db_name, 0, context={'_skip_warnings': True},
                     **transaction_extras) as transaction:
-                pool = Pool()
+                pool = tx.pool
                 Error = pool.get('ir.error')
                 Log = pool.get('ir.cron.log')
                 table = cls.__table__()

@@ -14,6 +14,7 @@ from sql import Conflict, Table
 from sql.aggregate import Max
 from sql.functions import CurrentTimestamp, Function
 
+from trytond import tx
 from trytond import backend
 from trytond.config import config
 from trytond.pool import Pool
@@ -120,7 +121,7 @@ class BaseCache(object):
 
     def _key(self, key):
         if self.context:
-            context = Transaction().context.copy()
+            context = tx.transaction.context.copy()
             for k in (self.__class__.context_ignored_keys
                     | self.context_ignored_keys):
                 context.pop(k, None)
@@ -180,7 +181,7 @@ class MemoryCache(BaseCache):
         self._timestamp = {}
 
     def _get_cache(self):
-        transaction = Transaction()
+        transaction = tx.transaction
         dbname = transaction.database.name
         lower = self._transaction_lower.get(dbname, self._default_lower)
         if (transaction.current_savepoint
@@ -241,7 +242,7 @@ class MemoryCache(BaseCache):
         return value
 
     def clear(self):
-        transaction = Transaction()
+        transaction = tx.transaction
         sp_resets = self._reset.setdefault(transaction, defaultdict(set))
         sp_resets[transaction.current_savepoint].add(self._name)
         self._transaction_cache.pop(transaction, None)
@@ -556,7 +557,7 @@ class LRUDictTransaction(LRUDict):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.transaction = Transaction()
+        self.transaction = tx.transaction
         self.counter = self.transaction.counter
 
     def clear(self):

@@ -18,6 +18,7 @@ from werkzeug.utils import redirect, send_file
 from werkzeug.wrappers import Request as _Request
 from werkzeug.wrappers import Response
 
+from trytond import tx
 from trytond import backend, security
 from trytond.config import config, get_hostname, parse_uri
 from trytond.exceptions import RateLimitException, UserError, UserWarning
@@ -297,7 +298,7 @@ def user_application(name, json=True):
     def decorator(func):
         @wraps(func)
         def wrapper(request, *args, **kwargs):
-            pool = Pool()
+            pool = tx.pool
             UserApplication = pool.get('res.user.application')
 
             authorization = request.authorization
@@ -313,7 +314,7 @@ def user_application(name, json=True):
             application = UserApplication.check(token, name)
             if not application:
                 abort(HTTPStatus.FORBIDDEN)
-            transaction = Transaction()
+            transaction = tx.transaction
             # TODO language
             with transaction.set_user(application.user.id), \
                     check_access():

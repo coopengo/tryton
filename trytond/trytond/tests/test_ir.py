@@ -17,12 +17,11 @@ except ImportError:
 
 from dateutil.relativedelta import relativedelta
 
+from trytond import tx
 from trytond.ir.exceptions import SequenceAffixError
 from trytond.ir.lang import _replace
-from trytond.pool import Pool
 from trytond.pyson import Eval, If, PYSONEncoder
 from trytond.tools import timezone
-from trytond.transaction import Transaction
 
 from .test_tryton import (
     ModuleTestCase, TestCase, activate_module, drop_db, with_transaction)
@@ -35,7 +34,7 @@ class IrTestCase(ModuleTestCase):
     @with_transaction()
     def test_model_search_name(self):
         "Test searching on name of model"
-        pool = Pool()
+        pool = tx.pool
         Model = pool.get('ir.model')
 
         record, = Model.search([
@@ -47,7 +46,7 @@ class IrTestCase(ModuleTestCase):
     @with_transaction()
     def test_model_search_order(self):
         "Test searching and ordering on name of model"
-        pool = Pool()
+        pool = tx.pool
         Model = pool.get('ir.model')
 
         records = Model.search([
@@ -60,7 +59,7 @@ class IrTestCase(ModuleTestCase):
     @with_transaction()
     def test_model_field_search_description(self):
         "Test searching on description of model field"
-        pool = Pool()
+        pool = tx.pool
         ModelField = pool.get('ir.model.field')
 
         field, = ModelField.search([
@@ -73,7 +72,7 @@ class IrTestCase(ModuleTestCase):
     @with_transaction()
     def test_model_field_search_order_description(self):
         "Test searching and ordering on description of model field"
-        pool = Pool()
+        pool = tx.pool
         ModelField = pool.get('ir.model.field')
 
         fields = ModelField.search([
@@ -87,7 +86,7 @@ class IrTestCase(ModuleTestCase):
     @unittest.expectedFailure
     def test_model_field_lazy(self):
         "Test searching on lazy string of model field"
-        pool = Pool()
+        pool = tx.pool
         ModelField = pool.get('ir.model.field')
 
         field, = ModelField.search([
@@ -100,7 +99,7 @@ class IrTestCase(ModuleTestCase):
     @with_transaction()
     def test_sequence_substitutions(self):
         'Test Sequence Substitutions'
-        pool = Pool()
+        pool = tx.pool
         Sequence = pool.get('ir.sequence')
         SequenceType = pool.get('ir.sequence.type')
         Date = pool.get('ir.date')
@@ -120,13 +119,13 @@ class IrTestCase(ModuleTestCase):
         sequence.save()
         self.assertEqual(sequence.get(), '%s2' % str(today.year))
         next_year = today + relativedelta(years=1)
-        with Transaction().set_context(date=next_year):
+        with tx.transaction.set_context(date=next_year):
             self.assertEqual(sequence.get(), '%s3' % str(next_year.year))
 
     @with_transaction()
     def test_sequence_format(self):
         'Test Sequence Format'
-        pool = Pool()
+        pool = tx.pool
         Sequence = pool.get('ir.sequence')
         SequenceType = pool.get('ir.sequence.type')
         try:
@@ -144,13 +143,13 @@ class IrTestCase(ModuleTestCase):
 
         today = datetime.date(2023, 1, 1)
 
-        with Transaction().set_context(date=today):
+        with tx.transaction.set_context(date=today):
             self.assertEqual(sequence.get(), '23-1')
 
     @with_transaction()
     def test_sequence_wrong_format(self):
         'Test Sequence Wrong Format'
-        pool = Pool()
+        pool = tx.pool
         Sequence = pool.get('ir.sequence')
         SequenceType = pool.get('ir.sequence.type')
         try:
@@ -171,7 +170,7 @@ class IrTestCase(ModuleTestCase):
     @with_transaction()
     def test_sequence_get(self):
         "Test get sequences"
-        pool = Pool()
+        pool = tx.pool
         Sequence = pool.get('ir.sequence')
         SequenceType = pool.get('ir.sequence.type')
         try:
@@ -190,7 +189,7 @@ class IrTestCase(ModuleTestCase):
     @with_transaction()
     def test_sequence_get_many(self):
         "Test get many sequences"
-        pool = Pool()
+        pool = tx.pool
         Sequence = pool.get('ir.sequence')
         SequenceType = pool.get('ir.sequence.type')
         try:
@@ -210,14 +209,14 @@ class IrTestCase(ModuleTestCase):
     @with_transaction()
     def test_global_search(self):
         'Test Global Search'
-        pool = Pool()
+        pool = tx.pool
         Model = pool.get('ir.model')
         Model.global_search('User', 10)
 
     @with_transaction()
     def test_lang_currency(self):
         "Test Lang.currency"
-        pool = Pool()
+        pool = tx.pool
         Lang = pool.get('ir.lang')
         lang = Lang.get('en')
         currency = Mock()
@@ -235,7 +234,7 @@ class IrTestCase(ModuleTestCase):
     @with_transaction()
     def test_lang_currency_without_symbol(self):
         "Test Lang.currency without symbol"
-        pool = Pool()
+        pool = tx.pool
         Lang = pool.get('ir.lang')
         lang = Lang.get('en')
         currency = Mock()
@@ -254,7 +253,7 @@ class IrTestCase(ModuleTestCase):
     @with_transaction()
     def test_lang_format(self):
         "Test Lang.format"
-        pool = Pool()
+        pool = tx.pool
         Lang = pool.get('ir.lang')
         lang = Lang.get('en')
         test_data = [
@@ -278,7 +277,7 @@ class IrTestCase(ModuleTestCase):
     @with_transaction()
     def test_lang_strftime(self):
         "Test Lang.strftime"
-        pool = Pool()
+        pool = tx.pool
         Lang = pool.get('ir.lang')
         lang = Lang.get('en')
         test_data = [
@@ -305,7 +304,7 @@ class IrTestCase(ModuleTestCase):
     @with_transaction()
     def test_lang_format_number(self):
         "Test Lang.format_number"
-        pool = Pool()
+        pool = tx.pool
         Lang = pool.get('ir.lang')
         lang = Lang.get('en')
         test_data = [
@@ -320,7 +319,7 @@ class IrTestCase(ModuleTestCase):
     @with_transaction()
     def test_lang_format_number_symbol(self):
         "Test Lang.format_number_symbol"
-        pool = Pool()
+        pool = tx.pool
         Lang = pool.get('ir.lang')
         lang = Lang.get('en')
         unit = Mock()
@@ -339,7 +338,7 @@ class IrTestCase(ModuleTestCase):
     @with_transaction()
     def test_lang_plural(self):
         "Test Lang plural"
-        pool = Pool()
+        pool = tx.pool
         Lang = pool.get('ir.lang')
 
         languages = Lang.search([])
@@ -350,7 +349,7 @@ class IrTestCase(ModuleTestCase):
     @with_transaction()
     def test_model_data_get_id(self):
         "Test ModelData.get_id"
-        pool = Pool()
+        pool = tx.pool
         ModelData = pool.get('ir.model.data')
         User = pool.get('res.user')
 
@@ -362,7 +361,7 @@ class IrTestCase(ModuleTestCase):
     @with_transaction()
     def test_model_data_get_id_dot(self):
         "Test ModelData.get_id with dot"
-        pool = Pool()
+        pool = tx.pool
         ModelData = pool.get('ir.model.data')
         User = pool.get('res.user')
 
@@ -374,7 +373,7 @@ class IrTestCase(ModuleTestCase):
     @with_transaction()
     def test_email_send(self):
         "Test sending email"
-        pool = Pool()
+        pool = tx.pool
         Email = pool.get('ir.email')
         Report = pool.get('ir.action.report')
         Attachment = pool.get('ir.attachment')
@@ -431,7 +430,7 @@ class IrTestCase(ModuleTestCase):
     @with_transaction()
     def test_email_template_get(self):
         "Test email template get"
-        pool = Pool()
+        pool = tx.pool
         Template = pool.get('ir.email.template')
         IrModel = pool.get('ir.model')
         IrModelField = pool.get('ir.model.field')
@@ -466,7 +465,7 @@ class IrTestCase(ModuleTestCase):
     @with_transaction()
     def test_email_template_get_default(self):
         "Test email template get default"
-        pool = Pool()
+        pool = tx.pool
         Template = pool.get('ir.email.template')
         IrModel = pool.get('ir.model')
         IrModelField = pool.get('ir.model.field')
@@ -492,7 +491,7 @@ class IrTestCase(ModuleTestCase):
     @with_transaction()
     def test_email_template_get_pyson(self):
         "Test email template get with pyson"
-        pool = Pool()
+        pool = tx.pool
         Template = pool.get('ir.email.template')
         IrModel = pool.get('ir.model')
         IrModelField = pool.get('ir.model.field')
@@ -532,7 +531,7 @@ class IrTestCase(ModuleTestCase):
     @with_transaction()
     def test_model_graph(self):
         "Test model graph"
-        pool = Pool()
+        pool = tx.pool
         Model = pool.get('ir.model')
         ModelGraph = pool.get('ir.model.graph', type='report')
 
@@ -553,7 +552,7 @@ class IrTestCase(ModuleTestCase):
     @with_transaction()
     def test_workflow_graph(self):
         "Test workflow graph"
-        pool = Pool()
+        pool = tx.pool
         Model = pool.get('ir.model')
         ModelWorkflowGraph = pool.get('ir.model.workflow_graph', type='report')
 
@@ -587,7 +586,7 @@ class IrCronTestCase(TestCase):
         self.addCleanup(setattr, timezone, 'SERVER', server_tz)
 
     def _get_cron(self):
-        pool = Pool()
+        pool = tx.pool
         Cron = pool.get('ir.cron')
 
         cron = Cron()

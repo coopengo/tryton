@@ -184,9 +184,9 @@ def reduce_domain(domain):
 
 def grouped_slice(records, count=None):
     'Grouped slice'
-    from trytond.transaction import Transaction
+    from trytond import tx
     if count is None:
-        count = Transaction().database.IN_MAX
+        count = tx.transaction.database.IN_MAX
     count = max(1, count)
     if not isinstance(records, Sized):
         records = list(records)

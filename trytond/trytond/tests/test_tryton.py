@@ -28,6 +28,7 @@ from lxml import etree
 from sql import Table
 from werkzeug.test import Client
 
+from trytond import tx
 from trytond import backend
 from trytond.cache import Cache
 from trytond.config import config, parse_uri
@@ -100,7 +101,7 @@ def activate_module(modules, lang='en', cache_name=None):
         return
     create_db(lang=lang)
     with Transaction().start(DB_NAME, 1, close=True) as transaction:
-        pool = Pool()
+        pool = tx.pool
         Module = pool.get('ir.module')
 
         records = Module.search([
@@ -420,7 +421,7 @@ class ModuleTestCase(_DBTestCase):
 
     @with_transaction()
     def test_rec_name(self):
-        for mname, model in Pool().iterobject():
+        for mname, model in tx.pool.iterobject():
             if not isregisteredby(model, self.module):
                 continue
             rec_name = model._rec_name
@@ -444,7 +445,7 @@ class ModuleTestCase(_DBTestCase):
     @with_transaction()
     def test_model__access__(self):
         "Test existing model __access__"
-        pool = Pool()
+        pool = tx.pool
         for mname, Model in pool.iterobject():
             if not isregisteredby(Model, self.module):
                 continue
@@ -463,7 +464,7 @@ class ModuleTestCase(_DBTestCase):
     @with_transaction()
     def test_view(self):
         'Test validity of all views of the module'
-        pool = Pool()
+        pool = tx.pool
         View = pool.get('ir.ui.view')
         views = View.search([
                 ('module', '=', self.module),
@@ -572,7 +573,7 @@ class ModuleTestCase(_DBTestCase):
     @with_transaction()
     def test_icon(self):
         "Test icons of the module"
-        pool = Pool()
+        pool = tx.pool
         Icon = pool.get('ir.ui.icon')
         icons = Icon.search([('module', '=', self.module)])
         directory = find_dir(
@@ -590,7 +591,7 @@ class ModuleTestCase(_DBTestCase):
     @with_transaction()
     def test_rpc_callable(self):
         'Test that RPC methods are callable'
-        for _, model in Pool().iterobject():
+        for _, model in tx.pool.iterobject():
             for method_name in model.__rpc__:
                 with self.subTest(model=model, method=method_name):
                     self.assertTrue(
@@ -601,7 +602,7 @@ class ModuleTestCase(_DBTestCase):
     @with_transaction()
     def test_missing_depends(self):
         'Test for missing depends'
-        for mname, model in Pool().iterobject():
+        for mname, model in tx.pool.iterobject():
             if not isregisteredby(model, self.module):
                 continue
             for fname, field in model._fields.items():
@@ -664,7 +665,7 @@ class ModuleTestCase(_DBTestCase):
                 target = getattr(model, depend).get_target()
                 test_depend_exists(target, nested, qualname)
 
-        for mname, model in Pool().iterobject():
+        for mname, model in tx.pool.iterobject():
             if not isregisteredby(model, self.module):
                 continue
             for fname, field in model._fields.items():
@@ -738,7 +739,7 @@ class ModuleTestCase(_DBTestCase):
                     record = model()
                     getattr(record, attr)()
 
-        for mname, model in Pool().iterobject():
+        for mname, model in tx.pool.iterobject():
             if not isregisteredby(model, self.module):
                 continue
             for attr in dir(model):
@@ -748,7 +749,7 @@ class ModuleTestCase(_DBTestCase):
     @with_transaction()
     def test_field_relation_target(self):
         "Test field relation and target"
-        pool = Pool()
+        pool = tx.pool
 
         def test_relation_target(mname, model, fname, field):
             if isinstance(field, fields.One2Many):
@@ -796,7 +797,7 @@ class ModuleTestCase(_DBTestCase):
     @with_transaction()
     def test_field_relation_domain(self):
         "Test domain of relation fields"
-        pool = Pool()
+        pool = tx.pool
         for mname, model in pool.iterobject():
             if not isregisteredby(model, self.module):
                 continue
@@ -817,7 +818,7 @@ class ModuleTestCase(_DBTestCase):
     @with_transaction()
     def test_menu_action(self):
         'Test that menu actions are accessible to menu\'s group'
-        pool = Pool()
+        pool = tx.pool
         Menu = pool.get('ir.ui.menu')
         ModelData = pool.get('ir.model.data')
 
@@ -847,7 +848,7 @@ class ModuleTestCase(_DBTestCase):
     @with_transaction()
     def test_model_access(self):
         'Test missing default model access'
-        pool = Pool()
+        pool = tx.pool
         Access = pool.get('ir.model.access')
         no_groups = {a.model for a in Access.search([
                     ('group', '=', None),
@@ -876,7 +877,7 @@ class ModuleTestCase(_DBTestCase):
     @with_transaction()
     def test_workflow_transitions(self):
         'Test all workflow transitions exist'
-        for mname, model in Pool().iterobject():
+        for mname, model in tx.pool.iterobject():
             if not isregisteredby(model, self.module):
                 continue
             if not issubclass(model, Workflow):
@@ -902,7 +903,7 @@ class ModuleTestCase(_DBTestCase):
     @with_transaction()
     def test_wizards(self):
         'Test wizards are correctly defined'
-        for wizard_name, wizard in Pool().iterobject(type='wizard'):
+        for wizard_name, wizard in tx.pool.iterobject(type='wizard'):
             if not isregisteredby(wizard, self.module, type_='wizard'):
                 continue
             session_id, start_state, _ = wizard.create()
@@ -948,7 +949,7 @@ class ModuleTestCase(_DBTestCase):
         with unittest.mock.patch(
                 'trytond.model.modelstorage.ModelStorage.copy',
                 classmethod(copy)):
-            for mname, model in Pool().iterobject():
+            for mname, model in tx.pool.iterobject():
                 if not isregisteredby(model, self.module):
                     continue
                 if not issubclass(model, ModelStorage):
@@ -970,7 +971,7 @@ class ModuleTestCase(_DBTestCase):
     @with_transaction()
     def test_selection_fields(self):
         'Test selection values'
-        for mname, model in Pool().iterobject():
+        for mname, model in tx.pool.iterobject():
             if not isregisteredby(model, self.module):
                 continue
             for field_name, field in model._fields.items():
@@ -999,7 +1000,7 @@ class ModuleTestCase(_DBTestCase):
     @with_transaction()
     def test_function_fields(self):
         "Test function fields methods"
-        for mname, model in Pool().iterobject():
+        for mname, model in tx.pool.iterobject():
             if not isregisteredby(model, self.module):
                 continue
             for field_name, field in model._fields.items():
@@ -1028,7 +1029,7 @@ class ModuleTestCase(_DBTestCase):
     @with_transaction()
     def test_ir_action_window(self):
         'Test action windows are correctly defined'
-        pool = Pool()
+        pool = tx.pool
         ModelData = pool.get('ir.model.data')
         ActionWindow = pool.get('ir.action.act_window')
 
@@ -1053,7 +1054,7 @@ class ModuleTestCase(_DBTestCase):
                 if action_window.context_domain:
                     domain = ['AND', domain,
                         decoder.decode(action_window.context_domain)]
-                with Transaction().set_context(context):
+                with tx.transaction.set_context(context):
                     Model.search(
                         domain, order=order, limit=action_window.limit)
                     if search_value:
@@ -1076,7 +1077,7 @@ class ModuleTestCase(_DBTestCase):
     @with_transaction()
     def test_modelsingleton_inherit_order(self):
         'Test ModelSingleton, ModelSQL, ModelStorage order in the MRO'
-        for mname, model in Pool().iterobject():
+        for mname, model in tx.pool.iterobject():
             if not isregisteredby(model, self.module):
                 continue
             if (not issubclass(model, ModelSingleton)
@@ -1094,7 +1095,7 @@ class ModuleTestCase(_DBTestCase):
     def test_pool_slots(self):
         "Test pool object has __slots__"
         for type_ in ['model', 'wizard', 'report']:
-            for name, cls in Pool().iterobject(type_):
+            for name, cls in tx.pool.iterobject(type_):
                 if not isregisteredby(cls, self.module):
                     continue
                 if getattr(cls, '__no_slots__', None):
@@ -1110,9 +1111,9 @@ class ModuleTestCase(_DBTestCase):
     @with_transaction()
     def test_buttons_registered(self):
         'Test all buttons are registered in ir.model.button'
-        pool = Pool()
+        pool = tx.pool
         Button = pool.get('ir.model.button')
-        for mname, model in Pool().iterobject():
+        for mname, model in tx.pool.iterobject():
             if not isregisteredby(model, self.module):
                 continue
             if not issubclass(model, ModelView):
@@ -1132,7 +1133,7 @@ class ModuleTestCase(_DBTestCase):
     @with_transaction()
     def test_buttons_states(self):
         "Test the states of buttons"
-        pool = Pool()
+        pool = tx.pool
         keys = {'readonly', 'invisible', 'icon', 'pre_validate', 'depends'}
         for mname, model in pool.iterobject():
             if not isregisteredby(model, self.module):
@@ -1171,7 +1172,7 @@ class ModuleTestCase(_DBTestCase):
     @with_transaction()
     def test_model_order(self):
         "Test that model _order is predictable"
-        pool = Pool()
+        pool = tx.pool
         for mname, model in pool.iterobject():
             if not isregisteredby(model, self.module):
                 continue
@@ -1264,7 +1265,7 @@ class ExtensionTestCase(TestCase):
     @classmethod
     @with_transaction()
     def _activate_extension(cls):
-        connection = Transaction().connection
+        connection = tx.transaction.connection
         cursor = connection.cursor()
         cursor.execute('CREATE EXTENSION "%s"' % cls.extension)
         connection.commit()
@@ -1273,7 +1274,7 @@ class ExtensionTestCase(TestCase):
     @classmethod
     @with_transaction()
     def _deactivate_extension(cls):
-        connection = Transaction().connection
+        connection = tx.transaction.connection
         cursor = connection.cursor()
         cursor.execute('DROP EXTENSION "%s"' % cls.extension)
         connection.commit()

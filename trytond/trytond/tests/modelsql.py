@@ -3,6 +3,7 @@
 from sql import Literal
 from sql.operators import Equal
 
+from trytond import tx
 from trytond.model import (
     Check, DeactivableMixin, Exclude, ModelSQL, Unique, fields)
 from trytond.pool import Pool
@@ -127,7 +128,7 @@ class ModelSQLSearchOR2Union(ModelSQL):
 
     @classmethod
     def order_integer(cls, tables):
-        pool = Pool()
+        pool = tx.pool
         Target = pool.get('test.modelsql.search.or2union.target')
         target = Target.__table__()
 

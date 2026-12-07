@@ -4,15 +4,14 @@
 from sql import Null
 from sql.conditionals import NullIf
 
+from trytond import tx
 from trytond.bus import Bus
 from trytond.i18n import gettext
 from trytond.model import ChatMixin, Check, ModelSQL, Unique, fields
 from trytond.model.exceptions import ValidationError
-from trytond.pool import Pool
 from trytond.rpc import RPC
 from trytond.tools.email_ import (
     EmailNotValidError, normalize_email, validate_email)
-from trytond.transaction import Transaction
 
 
 class InvalidEMailError(ValidationError):
@@ -48,7 +47,7 @@ class Channel(ModelSQL):
 
     @classmethod
     def get_models(cls):
-        pool = Pool()
+        pool = tx.pool
         Model = pool.get('ir.model')
         return [
             (m, n) for m, n in Model.get_name_items()
@@ -56,7 +55,7 @@ class Channel(ModelSQL):
 
     @classmethod
     def check_access(cls, resource):
-        pool = Pool()
+        pool = tx.pool
         ModelAccess = pool.get('ir.model.access')
         model, id_ = resource.split(',')
         ModelAccess.check(model, mode='read')
@@ -77,7 +76,7 @@ class Channel(ModelSQL):
 
     @classmethod
     def subscribe(cls, resource, username):
-        pool = Pool()
+        pool = tx.pool
         Follower = pool.get('ir.chat.follower')
         User = pool.get('res.user')
         user, = User.search([
@@ -88,33 +87,33 @@ class Channel(ModelSQL):
 
     @classmethod
     def unsubscribe(cls, resource):
-        pool = Pool()
+        pool = tx.pool
         Follower = pool.get('ir.chat.follower')
         User = pool.get('res.user')
-        user = User(Transaction().user)
+        user = User(tx.transaction.user)
         channel = cls._get_channel(resource)
         Follower.remove_user(channel, user)
 
     @classmethod
     def subscribe_email(cls, resource, email):
-        pool = Pool()
+        pool = tx.pool
         Follower = pool.get('ir.chat.follower')
         channel = cls._get_channel(resource)
         Follower.add_email(channel, email)
 
     @classmethod
     def unsubscribe_email(cls, resource, email):
-        pool = Pool()
+        pool = tx.pool
         Follower = pool.get('ir.chat.follower')
         channel = cls._get_channel(resource)
         Follower.remove_email(channel, email)
 
     @classmethod
     def post(cls, resource, content, audience='internal'):
-        pool = Pool()
+        pool = tx.pool
         Message = pool.get('ir.chat.message')
         User = pool.get('res.user')
-        user = User(Transaction().user)
+        user = User(tx.transaction.user)
         channel = cls._get_channel(resource)
         message = Message(
             channel=channel,
@@ -135,7 +134,7 @@ class Channel(ModelSQL):
 
     @classmethod
     def get(cls, resource, before=None, after=None):
-        pool = Pool()
+        pool = tx.pool
         Message = pool.get('ir.chat.message')
         cls.check_access(resource)
         domain = [

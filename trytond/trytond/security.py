@@ -16,6 +16,7 @@ from sql import Table
 from sql.conditionals import Coalesce
 from werkzeug.exceptions import abort
 
+from trytond import tx
 from trytond import backend
 from trytond.config import config
 from trytond.exceptions import LoginException, RateLimitException
@@ -29,7 +30,7 @@ logger = logging.getLogger(__name__)
 def _get_pool(dbname):
     database_list = Pool.database_list()
     if dbname not in database_list:
-        db_list = Transaction().database.list()
+        db_list = tx.transaction.database.list()
         if dbname not in db_list:
             abort(HTTPStatus.NOT_FOUND)
     pool = Pool(dbname)
