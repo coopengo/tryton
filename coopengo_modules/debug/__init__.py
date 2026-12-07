@@ -13,7 +13,7 @@ from functools import wraps
 
 from trytond.exceptions import UserError
 from trytond.ir.module import Module
-from trytond.pool import Pool
+from trytond import tx
 
 logger = logging.getLogger('trytond:debug_module')
 
@@ -34,8 +34,9 @@ def refuse_debug_activation_in_production():
     @wraps(activate)
     def patched_activate(cls, modules):
         activate(cls, modules)
+        pool = tx.pool
         # Test databases are flagged production when created on SQLite
-        if Pool.test or not Pool().get('ir.configuration')(1).production:
+        if pool.test or not pool.get("ir.configuration")(1).production:
             return
         if cls.search([('name', '=', 'debug'), ('state', '=', 'to activate')]):
             raise UserError(
