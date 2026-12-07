@@ -1,9 +1,9 @@
 # This file is part of Tryton.  The COPYRIGHT file at the top level of
 # this repository contains the full copyright notices and license terms.
+from trytond import tx
 from trytond.model import fields
-from trytond.pool import Pool, PoolMeta
+from trytond.pool import PoolMeta
 from trytond.pyson import Bool, Eval
-from trytond.transaction import Transaction
 
 
 class TaxCodeTemplate(metaclass=PoolMeta):
@@ -61,7 +61,7 @@ class TaxTemplate(metaclass=PoolMeta):
     @classmethod
     def create_tax(
             cls, account_id, company_id, template2account, template2tax=None):
-        pool = Pool()
+        pool = tx.pool
         Tax = pool.get('account.tax')
         super().create_tax(
             account_id, company_id, template2account, template2tax)
@@ -142,7 +142,7 @@ class CreateChart(metaclass=PoolMeta):
     __name__ = 'account.create_chart'
 
     def default_properties(self, fields):
-        pool = Pool()
+        pool = tx.pool
         ModelData = pool.get('ir.model.data')
         defaults = super().default_properties(fields)
         for type_ in ['normal', 'pyme']:
@@ -176,7 +176,7 @@ class Invoice(metaclass=PoolMeta):
 
     @property
     def es_vat_book_number(self):
-        vat_book_type = Transaction().context.get('es_vat_book_type', 'E')
+        vat_book_type = tx.transaction.context.get('es_vat_book_type', 'E')
         if vat_book_type != 'E' and self.reference:
             return self.reference
         return self.number

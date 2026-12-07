@@ -1,9 +1,9 @@
 # This file is part of Tryton.  The COPYRIGHT file at the top level of
 # this repository contains the full copyright notices and license terms.
+from trytond import tx
 from trytond.model import fields
-from trytond.pool import Pool, PoolMeta
+from trytond.pool import PoolMeta
 from trytond.tools import grouped_slice
-from trytond.transaction import Transaction
 
 
 class Lot(metaclass=PoolMeta):
@@ -20,12 +20,12 @@ class Lot(metaclass=PoolMeta):
 
     @classmethod
     def get_subscribed(cls, lots, name):
-        pool = Pool()
+        pool = tx.pool
         Date = pool.get('ir.date')
         SubscriptionLine = pool.get('sale.subscription.line')
 
         subscribed_lines = {l.id: None for l in lots}
-        date = Transaction().context.get('date', Date.today())
+        date = tx.transaction.context.get('date', Date.today())
         for sub_lots in grouped_slice(lots):
             lines = SubscriptionLine.search([
                     ('asset_lot', 'in', [l.id for l in sub_lots]),
@@ -42,11 +42,11 @@ class Lot(metaclass=PoolMeta):
 
     @classmethod
     def search_subscribed(cls, name, clause):
-        pool = Pool()
+        pool = tx.pool
         Date = pool.get('ir.date')
 
         name, operator, value = clause[:3]
-        date = Transaction().context.get('date', Date.today())
+        date = tx.transaction.context.get('date', Date.today())
         domain = [
             ('asset_lot', '!=', None),
             ('start_date', '<=', date),

@@ -1,8 +1,9 @@
 # This file is part of Tryton.  The COPYRIGHT file at the top level of
 # this repository contains the full copyright notices and license terms.
 
+from trytond import tx
 from trytond.model import fields
-from trytond.pool import Pool, PoolMeta
+from trytond.pool import PoolMeta
 from trytond.pyson import Eval
 
 
@@ -24,7 +25,7 @@ class Template(metaclass=PoolMeta):
 
     @classmethod
     def copy(cls, templates, default=None):
-        pool = Pool()
+        pool = tx.pool
         ProductLocationPlace = pool.get('stock.product.location.place')
         default = default.copy() if default is not None else {}
 
@@ -62,7 +63,7 @@ class Product(metaclass=PoolMeta):
 
     @classmethod
     def copy(cls, products, default=None):
-        pool = Pool()
+        pool = tx.pool
         ProductLocationPlace = pool.get('stock.product.location.place')
         default = default.copy() if default is not None else {}
 

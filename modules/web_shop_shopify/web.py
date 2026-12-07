@@ -10,15 +10,15 @@ import pyactiveresource
 import shopify
 from shopify.api_version import ApiVersion
 
+from trytond import tx
 from trytond.cache import Cache
 from trytond.config import config
 from trytond.i18n import gettext
 from trytond.model import (
     MatchMixin, ModelSQL, ModelView, Unique, fields, sequence_ordered)
-from trytond.pool import Pool, PoolMeta
+from trytond.pool import PoolMeta
 from trytond.pyson import Eval
 from trytond.tools import grouped_slice
-from trytond.transaction import Transaction
 from trytond.url import http_host
 
 from .common import IdentifierMixin, IdentifiersMixin
@@ -78,7 +78,7 @@ class Shop(metaclass=PoolMeta):
         if not self.name:
             return
         url_part = {
-            'database_name': Transaction().database.name,
+            'database_name': tx.transaction.database.name,
             'shop': self.name,
             }
         return http_host() + (
@@ -164,9 +164,9 @@ class Shop(metaclass=PoolMeta):
 
         The transaction is committed after the creation of each new resource.
         """
-        pool = Pool()
+        pool = tx.pool
         InventoryItem = pool.get('product.shopify_inventory_item')
-        transaction = Transaction()
+        transaction = tx.transaction
         if shops is None:
             shops = cls.search([
                     ('type', '=', 'shopify'),
@@ -245,7 +245,7 @@ class Shop(metaclass=PoolMeta):
         if identifier.to_update:
             identifier.to_update = False
             identifier.save()
-        Transaction().commit()
+        tx.transaction.commit()
 
         self.__sync_metafields(
             custom_collection, category.get_shopify_metafields(self))
@@ -289,7 +289,7 @@ class Shop(metaclass=PoolMeta):
         if new:
             variant, = shopify_product.variants
             product.set_shopify_identifier(self, variant.id)
-        Transaction().commit()
+        tx.transaction.commit()
 
         self.__sync_metafields(
             shopify_product, template.get_shopify_metafields(self))
@@ -329,7 +329,7 @@ class Shop(metaclass=PoolMeta):
     def __shopify_update_images(self, template, shopify_product):
         if not getattr(template, 'images', None):
             return
-        transaction = Transaction()
+        transaction = tx.transaction
         image_ids = set()
         for i, image in enumerate(filter(
                     lambda i: i.web_shop,
@@ -375,7 +375,7 @@ class Shop(metaclass=PoolMeta):
             identifier.to_update = False
             identifier.to_update_extra = update_extra
             identifier.save()
-        Transaction().commit()
+        tx.transaction.commit()
 
         self.__sync_metafields(variant, product.get_shopify_metafields(self))
 
@@ -396,7 +396,7 @@ class Shop(metaclass=PoolMeta):
             if identifier and identifier.to_update:
                 identifier.to_update = False
                 identifier.save()
-            Transaction().commit()
+            tx.transaction.commit()
 
     def __shopify_remove_product(self, product):
         shopify_id = product.get_shopify_identifier(self)
@@ -408,7 +408,7 @@ class Shop(metaclass=PoolMeta):
     @classmethod
     def shopify_update_inventory(cls, shops=None):
         """Update Shopify Inventory"""
-        pool = Pool()
+        pool = tx.pool
         Product = pool.get('product.product')
         if shops is None:
             shops = cls.search([
@@ -420,7 +420,7 @@ class Shop(metaclass=PoolMeta):
                 if not location_id:
                     continue
                 location_id = int(location_id)
-                with Transaction().set_context(
+                with tx.transaction.set_context(
                         shop.get_context(),
                         **shop_warehouse.get_shopify_inventory_context()):
                     products = Product.browse([
@@ -429,7 +429,7 @@ class Shop(metaclass=PoolMeta):
                         shop.__shopify_update_inventory(products, location_id)
 
     def __shopify_update_inventory(self, products, location_id):
-        pool = Pool()
+        pool = tx.pool
         InventoryItem = pool.get('product.shopify_inventory_item')
         inventory_items = InventoryItem.browse(products)
         product2quantity = {p.id: int(p.shopify_quantity) for p in products}
@@ -466,10 +466,10 @@ class Shop(metaclass=PoolMeta):
     @classmethod
     def shopify_fetch_order(cls, shops=None):
         """Fetch new Shopify Order"""
-        pool = Pool()
+        pool = tx.pool
         Sale = pool.get('sale.sale')
         Payment = pool.get('account.payment')
-        context = Transaction().context
+        context = tx.transaction.context
         if shops is None:
             shops = cls.search([
                     ('type', '=', 'shopify'),
@@ -508,7 +508,7 @@ class Shop(metaclass=PoolMeta):
     @classmethod
     def shopify_update_order(cls, shops=None):
         """Update existing sale from Shopify"""
-        pool = Pool()
+        pool = tx.pool
         Sale = pool.get('sale.sale')
         if shops is None:
             shops = cls.search([
@@ -553,7 +553,7 @@ class Shop(metaclass=PoolMeta):
     @classmethod
     def shopify_update_sale(cls, sales, orders):
         """Update sales based on Shopify orders"""
-        pool = Pool()
+        pool = tx.pool
         Amendment = pool.get('sale.amendment')
         Payment = pool.get('account.payment')
         Sale = pool.get('sale.sale')
@@ -602,7 +602,7 @@ class Shop(metaclass=PoolMeta):
 
     @classmethod
     def check_modification(cls, mode, shops, values=None, external=False):
-        pool = Pool()
+        pool = tx.pool
         Warning = pool.get('res.user.warning')
         super().check_modification(
             mode, shops, values=values, external=external)
@@ -646,7 +646,7 @@ class ShopShopifyIdentifier(IdentifierMixin, ModelSQL, ModelView):
 
     @classmethod
     def get_records(cls):
-        pool = Pool()
+        pool = tx.pool
         Model = pool.get('ir.model')
         get_name = Model.get_name
         models = (klass.__name__ for _, klass in pool.iterobject()

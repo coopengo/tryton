@@ -6,9 +6,10 @@ from collections import defaultdict
 import shopify
 from shopify.resources.fulfillment import FulfillmentV2
 
+from trytond import tx
 from trytond.i18n import gettext, lazy_gettext
 from trytond.model import ModelSQL, ModelView, Unique, fields
-from trytond.pool import Pool, PoolMeta
+from trytond.pool import PoolMeta
 
 from .common import IdentifierMixin
 from .exceptions import ShopifyError
@@ -59,7 +60,7 @@ class ShipmentOut(metaclass=PoolMeta):
                 return record.shopify_identifier
 
     def set_shopify_identifier(self, sale, identifier=None):
-        pool = Pool()
+        pool = tx.pool
         Identifier = pool.get('stock.shipment.shopify_identifier')
         for record in self.shopify_identifiers:
             if record.sale == sale:
@@ -141,7 +142,7 @@ class Move(metaclass=PoolMeta):
     __name__ = 'stock.move'
 
     def get_shopify(self, fulfillment_orders, location_id):
-        pool = Pool()
+        pool = tx.pool
         SaleLine = pool.get('sale.line')
         Uom = pool.get('product.uom')
         if not isinstance(self.origin, SaleLine):

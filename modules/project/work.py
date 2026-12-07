@@ -4,14 +4,13 @@
 import datetime
 from collections import defaultdict
 
+from trytond import tx
 from trytond.cache import Cache
 from trytond.i18n import gettext
 from trytond.model import (
     DeactivableMixin, Index, ModelSQL, ModelView, fields, sequence_ordered,
     sum_tree, tree)
-from trytond.pool import Pool
 from trytond.pyson import Bool, Eval, If, PYSONEncoder, TimeDelta
-from trytond.transaction import Transaction
 
 from .exceptions import WorkProgressValidationError
 
@@ -45,7 +44,7 @@ class WorkStatus(DeactivableMixin, sequence_ordered(), ModelSQL, ModelView):
 
     @classmethod
     def get_types(cls):
-        pool = Pool()
+        pool = tx.pool
         Work = pool.get('project.work')
         return Work.fields_get(['type'])['type']['selection']
 
@@ -75,7 +74,7 @@ class WorkStatus(DeactivableMixin, sequence_ordered(), ModelSQL, ModelView):
 
     @classmethod
     def get_window_domains(cls, action):
-        pool = Pool()
+        pool = tx.pool
         Data = pool.get('ir.model.data')
         if action.id == Data.get_id('project', 'act_project_tree'):
             return cls._get_window_domains([x[0] for x in cls.get_types()])
@@ -204,11 +203,11 @@ class Work(sequence_ordered(), tree(separator='\\'), ModelSQL, ModelView):
 
     @classmethod
     def default_company(cls):
-        return Transaction().context.get('company')
+        return tx.transaction.context.get('company')
 
     @classmethod
     def default_status(cls):
-        pool = Pool()
+        pool = tx.pool
         WorkStatus = pool.get('project.work.status')
         return WorkStatus.get_default_status(cls.default_type())
 
@@ -224,7 +223,7 @@ class Work(sequence_ordered(), tree(separator='\\'), ModelSQL, ModelView):
 
     @fields.depends('type', 'status')
     def on_change_type(self):
-        pool = Pool()
+        pool = tx.pool
         WorkState = pool.get('project.work.status')
         if (self.type
                 and (not self.status
@@ -252,7 +251,7 @@ class Work(sequence_ordered(), tree(separator='\\'), ModelSQL, ModelView):
             work.check_work_progress()
 
     def check_work_progress(self):
-        pool = Pool()
+        pool = tx.pool
         progress = -1 if self.progress is None else self.progress
         if (self.status.progress is not None
                 and progress < self.status.progress):
@@ -304,7 +303,7 @@ class Work(sequence_ordered(), tree(separator='\\'), ModelSQL, ModelView):
 
     @classmethod
     def set_timesheet_available(cls, projects, name, value):
-        pool = Pool()
+        pool = tx.pool
         Timesheet = pool.get('timesheet.work')
 
         to_create = []
@@ -333,7 +332,7 @@ class Work(sequence_ordered(), tree(separator='\\'), ModelSQL, ModelView):
 
     @classmethod
     def set_timesheet_date(cls, projects, name, value):
-        pool = Pool()
+        pool = tx.pool
         Timesheet = pool.get('timesheet.work')
         timesheets = [w for p in projects for w in p.timesheet_works]
         if timesheets:
@@ -394,7 +393,7 @@ class Work(sequence_ordered(), tree(separator='\\'), ModelSQL, ModelView):
 
     @classmethod
     def copy(cls, project_works, default=None):
-        pool = Pool()
+        pool = tx.pool
         WorkStatus = pool.get('project.work.status')
         if default is None:
             default = {}
@@ -417,7 +416,7 @@ class Work(sequence_ordered(), tree(separator='\\'), ModelSQL, ModelView):
 
     @classmethod
     def on_delete(cls, project_works):
-        pool = Pool()
+        pool = tx.pool
         TimesheetWork = pool.get('timesheet.work')
         callback = super().on_delete(project_works)
         timesheet_works = {

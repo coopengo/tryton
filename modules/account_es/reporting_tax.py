@@ -15,15 +15,14 @@ from sql.conditionals import Case, Coalesce
 from sql.functions import CurrentTimestamp, Extract
 from sql.operators import Exists
 
+from trytond import tx
 from trytond.i18n import gettext
 from trytond.model import ModelSQL, ModelView, convert_from, fields
 from trytond.modules.account.exceptions import FiscalYearNotFoundError
 from trytond.modules.account_eu.account import ECSalesList, ECSalesListContext
 from trytond.modules.currency.fields import Monetary
-from trytond.pool import Pool
 from trytond.pyson import Eval, If
 from trytond.report import Report
-from trytond.transaction import Transaction
 from trytond.wizard import (
     Button, StateReport, StateTransition, StateView, Wizard)
 
@@ -107,7 +106,7 @@ class AEATReport(Report):
         context['format_percentage'] = format_percentage
         context['strip_accents'] = strip_accents
 
-        with Transaction().set_context(periods=data['ids']):
+        with tx.transaction.set_context(periods=data['ids']):
             context['amounts'] = cls.compute_amounts()
 
         return context
@@ -121,7 +120,7 @@ class AEATReport(Report):
 
     @classmethod
     def tax_codes(cls):
-        pool = Pool()
+        pool = tx.pool
         TaxCode = pool.get('account.tax.code')
         return TaxCode.search([('aeat_report', '=', cls._aeat_report)])
 
@@ -134,7 +133,7 @@ class AEATPartyReport(AEATReport):
         Returns a couple of sql expression and tables used by sql query to
         compute the aeat party.
         '''
-        pool = Pool()
+        pool = tx.pool
         Invoice = pool.get('account.invoice')
         Move = pool.get('account.move')
 
@@ -155,14 +154,14 @@ class AEATPartyReport(AEATReport):
 
     @classmethod
     def get_context(cls, records, header, data):
-        pool = Pool()
+        pool = tx.pool
         Move = pool.get('account.move')
         Line = pool.get('account.move.line')
         TaxLine = pool.get('account.tax.line')
         Tax = pool.get('account.tax')
 
         context = super().get_context(records, header, data)
-        cursor = Transaction().connection.cursor()
+        cursor = tx.transaction.connection.cursor()
 
         move = Move.__table__()
         move_line = Line.__table__()
@@ -186,7 +185,7 @@ class AEATPartyReport(AEATReport):
             for line in tax_code.lines:
                 domain.append(line._line_domain)
 
-            with Transaction().set_context(periods=data['ids']):
+            with tx.transaction.set_context(periods=data['ids']):
                 tax_line_domain = [Tax._amount_domain(), domain]
             _, where = Move.search_domain([
                     ('lines', 'where', [
@@ -249,10 +248,10 @@ class AEAT303(AEATReport):
 
     @classmethod
     def get_context(cls, periods, header, data):
-        pool = Pool()
+        pool = tx.pool
         Account = pool.get('account.account')
         TaxCodeLine = pool.get('account.tax.code.line')
-        transaction = Transaction()
+        transaction = tx.transaction
         context = super().get_context(periods, header, data)
         amounts = context['amounts']
 
@@ -345,7 +344,7 @@ class PrintAEATStart(ModelView):
 
     @classmethod
     def default_company(cls):
-        return Transaction().context.get('company')
+        return tx.transaction.context.get('company')
 
 
 class PrintAEAT(Wizard):
@@ -367,7 +366,7 @@ class PrintAEAT(Wizard):
         return 'model_%s' % self.start.report
 
     def open_report(self, action):
-        pool = Pool()
+        pool = tx.pool
         Period = pool.get('account.period')
         periods = Period.search([
                 ('type', '=', 'standard'),
@@ -426,7 +425,7 @@ class ESVATList(ModelSQL, ModelView):
 
     @classmethod
     def table_query(cls):
-        pool = Pool()
+        pool = tx.pool
         Company = pool.get('company.company')
         Invoice = pool.get('account.invoice')
         InvoiceTax = pool.get('account.invoice.tax')
@@ -437,7 +436,7 @@ class ESVATList(ModelSQL, ModelView):
         TaxCode = pool.get('account.tax.code')
         TaxCodeLine = pool.get('account.tax.code.line')
         Date = pool.get('ir.date')
-        context = Transaction().context
+        context = tx.transaction.context
         company = Company.__table__()
         invoice = Invoice.__table__()
         cancel_invoice = Invoice.__table__()
@@ -524,11 +523,11 @@ class ESVATListContext(ModelView):
 
     @classmethod
     def default_company(cls):
-        return Transaction().context.get('company')
+        return tx.transaction.context.get('company')
 
     @classmethod
     def default_date(cls):
-        pool = Pool()
+        pool = tx.pool
         Date = pool.get('ir.date')
         return Date.today()
 
@@ -538,9 +537,9 @@ class AEAT347(Report):
 
     @classmethod
     def get_context(cls, records, header, data):
-        pool = Pool()
+        pool = tx.pool
         Company = pool.get('company.company')
-        t_context = Transaction().context
+        t_context = tx.transaction.context
 
         context = super().get_context(records, header, data)
 
@@ -569,7 +568,7 @@ class ECOperationList(ECSalesList):
 
     @classmethod
     def table_query(cls):
-        pool = Pool()
+        pool = tx.pool
         Company = pool.get('company.company')
         Invoice = pool.get('account.invoice')
         Move = pool.get('account.move')
@@ -577,7 +576,7 @@ class ECOperationList(ECSalesList):
         TaxLine = pool.get('account.tax.line')
         Period = pool.get('account.period')
         Tax = pool.get('account.tax')
-        context = Transaction().context
+        context = tx.transaction.context
         company = Company.__table__()
         invoice = Invoice.__table__()
         cancel_invoice = Invoice.__table__()
@@ -651,13 +650,13 @@ class ECOperationListContext(ECSalesListContext):
 
     @classmethod
     def default_start_date(cls):
-        pool = Pool()
+        pool = tx.pool
         Date = pool.get('ir.date')
         return Date.today() - relativedelta(months=1, day=1)
 
     @classmethod
     def default_end_date(cls):
-        pool = Pool()
+        pool = tx.pool
         Date = pool.get('ir.date')
         return Date.today() - relativedelta(months=1, day=31)
 
@@ -667,9 +666,9 @@ class AEAT349(Report):
 
     @classmethod
     def get_context(cls, records, header, data):
-        pool = Pool()
+        pool = tx.pool
         Company = pool.get('company.company')
-        t_context = Transaction().context
+        t_context = tx.transaction.context
 
         context = super().get_context(records, header, data)
 
@@ -742,11 +741,11 @@ class ESVATBookContext(ModelView):
 
     @classmethod
     def default_company(cls):
-        return Transaction().context.get('company')
+        return tx.transaction.context.get('company')
 
     @classmethod
     def default_fiscalyear(cls):
-        pool = Pool()
+        pool = tx.pool
         FiscalYear = pool.get('account.fiscalyear')
         try:
             fiscalyear = FiscalYear.find(
@@ -782,10 +781,10 @@ class ESVATBook(ModelSQL, ModelView):
 
     @classmethod
     def included_tax_groups(cls):
-        pool = Pool()
+        pool = tx.pool
         ModelData = pool.get('ir.model.data')
         tax_groups = []
-        vat_book_type = Transaction().context.get('es_vat_book_type')
+        vat_book_type = tx.transaction.context.get('es_vat_book_type')
         if vat_book_type == 'E':
             tax_groups.append(ModelData.get_id(
                     'account_es', 'tax_group_sale'))
@@ -803,7 +802,7 @@ class ESVATBook(ModelSQL, ModelView):
 
     @classmethod
     def table_query(cls):
-        pool = Pool()
+        pool = tx.pool
         Company = pool.get('company.company')
         Invoice = pool.get('account.invoice')
         Move = pool.get('account.move')
@@ -811,7 +810,7 @@ class ESVATBook(ModelSQL, ModelView):
         TaxLine = pool.get('account.tax.line')
         Period = pool.get('account.period')
         Tax = pool.get('account.tax')
-        context = Transaction().context
+        context = tx.transaction.context
         company = Company.__table__()
         invoice = Invoice.__table__()
         cancel_invoice = Invoice.__table__()
@@ -923,7 +922,7 @@ class VATBookReport(Report):
 
     @classmethod
     def get_format_date(cls):
-        pool = Pool()
+        pool = tx.pool
         Lang = pool.get('ir.lang')
         es = Lang(code='es', date='%d/%m/%Y')
         return lambda value: es.strftime(value, '%d/%m/%Y')
@@ -941,7 +940,7 @@ class VATBookReport(Report):
 
     @classmethod
     def get_row(cls, record, report_context):
-        context = Transaction().context
+        context = tx.transaction.context
         format_date = cls.get_format_date()
         return [
             record.invoice_date.year,

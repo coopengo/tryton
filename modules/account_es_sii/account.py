@@ -9,15 +9,15 @@ from zeep import Client
 from zeep.exceptions import Error as ZeepError
 from zeep.transports import Transport
 
+from trytond import tx
 from trytond.config import config
 from trytond.i18n import gettext
 from trytond.model import Index, ModelSQL, ModelView, Unique, Workflow, fields
 from trytond.model.exceptions import AccessError
 from trytond.modules.company.model import CompanyValueMixin
-from trytond.pool import Pool, PoolMeta
+from trytond.pool import PoolMeta
 from trytond.pyson import Bool, Eval
 from trytond.tools import grouped_slice
-from trytond.transaction import Transaction
 
 from .exceptions import ESSIIPostedInvoicesError
 
@@ -59,7 +59,7 @@ class Configuration(metaclass=PoolMeta):
 
     @classmethod
     def multivalue_model(cls, field):
-        pool = Pool()
+        pool = tx.pool
         if field in {'es_sii_url', 'es_sii_environment'}:
             return pool.get('account.credential.sii')
         return super().multivalue_model(field)
@@ -77,7 +77,7 @@ class CredentialSII(ModelSQL, CompanyValueMixin):
 
     @classmethod
     def get_client(cls, endpoint, **pattern):
-        pool = Pool()
+        pool = tx.pool
         Configuration = pool.get('account.configuration')
         config = Configuration(1)
         url = WS_URL.get(config.get_multivalue('es_sii_url', **pattern), '')
@@ -195,7 +195,7 @@ class FiscalYear(metaclass=PoolMeta):
 
     @classmethod
     def set_es_sii_send_invoices(cls, fiscalyears, name, value):
-        pool = Pool()
+        pool = tx.pool
         Period = pool.get('account.period')
 
         periods = []
@@ -242,7 +242,7 @@ class Period(metaclass=PoolMeta):
 
     @classmethod
     def check_es_sii_posted_invoices(cls, periods):
-        pool = Pool()
+        pool = tx.pool
         Invoice = pool.get('account.invoice')
         for sub_ids in grouped_slice(list(map(int, periods))):
             invoices = Invoice.search([
@@ -262,7 +262,7 @@ class Invoice(metaclass=PoolMeta):
     @ModelView.button
     @Workflow.transition('posted')
     def _post(cls, invoices):
-        pool = Pool()
+        pool = tx.pool
         InvoiceSII = pool.get('account.invoice.sii')
         posted_invoices = {
             i for i in invoices if i.state in {'draft', 'validated'}}
@@ -439,9 +439,9 @@ class InvoiceSII(ModelSQL, ModelView):
 
         The transaction is committed after each request (up to 10000 invoices).
         """
-        pool = Pool()
+        pool = tx.pool
         Credential = pool.get('account.credential.sii')
-        transaction = Transaction()
+        transaction = tx.transaction
 
         if not records:
             records = cls.search([
@@ -500,7 +500,7 @@ class InvoiceSII(ModelSQL, ModelView):
 
     @classmethod
     def tax_grouping_key(cls, tax_line):
-        pool = Pool()
+        pool = tx.pool
         ModelData = pool.get('ir.model.data')
 
         if not tax_line.tax:

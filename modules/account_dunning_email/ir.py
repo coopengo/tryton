@@ -4,12 +4,12 @@
 from sql import Table
 from sql.operators import Concat
 
+from trytond import tx
 from trytond import backend
 from trytond.config import config
 from trytond.model import fields
 from trytond.pool import PoolMeta
 from trytond.pyson import Eval
-from trytond.transaction import Transaction
 
 
 class Email(metaclass=PoolMeta):
@@ -29,7 +29,7 @@ class Email(metaclass=PoolMeta):
             'table', log_name, default=log_name.replace('.', '_'))
         log = Table(log_table_name)
 
-        cursor = Transaction().connection.cursor()
+        cursor = tx.transaction.connection.cursor()
 
         super().__register__(module)
 

@@ -4,10 +4,10 @@ from sql import Null
 from sql.conditionals import Greatest
 from sql.functions import CurrentTimestamp
 
+from trytond import tx
 from trytond.model import ModelView, Workflow, fields
-from trytond.pool import Pool, PoolMeta
+from trytond.pool import PoolMeta
 from trytond.tools import grouped_slice, reduce_ids
-from trytond.transaction import Transaction
 
 
 class Invoice(metaclass=PoolMeta):
@@ -28,7 +28,7 @@ class Invoice(metaclass=PoolMeta):
 
     @classmethod
     def get_history_datetime(cls, invoices, name):
-        pool = Pool()
+        pool = tx.pool
         Party = pool.get('party.party')
         Address = pool.get('party.address')
         Identifier = pool.get('party.identifier')
@@ -38,7 +38,7 @@ class Invoice(metaclass=PoolMeta):
         address = Address.__table__()
         identifier = Identifier.__table__()
         payment_term = PaymentTerm.__table__()
-        cursor = Transaction().connection.cursor()
+        cursor = tx.transaction.connection.cursor()
 
         invoice_ids = [i.id for i in invoices]
         datetimes = dict.fromkeys(invoice_ids)

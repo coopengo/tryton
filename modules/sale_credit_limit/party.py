@@ -3,9 +3,9 @@
 from decimal import Decimal
 from itertools import groupby
 
-from trytond.pool import Pool, PoolMeta
+from trytond import tx
+from trytond.pool import PoolMeta
 from trytond.tools import grouped_slice
-from trytond.transaction import Transaction
 
 
 class Party(metaclass=PoolMeta):
@@ -13,14 +13,14 @@ class Party(metaclass=PoolMeta):
 
     @classmethod
     def get_credit_amount(cls, parties, name):
-        pool = Pool()
+        pool = tx.pool
         Currency = pool.get('currency.currency')
         Sale = pool.get('sale.sale')
         Uom = pool.get('product.uom')
 
         amounts = super().get_credit_amount(parties, name)
 
-        company_id = Transaction().context.get('company')
+        company_id = tx.transaction.context.get('company')
 
         for sub_parties in grouped_slice(parties):
             id2party = {p.id: p for p in sub_parties}

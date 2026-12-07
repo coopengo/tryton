@@ -8,15 +8,15 @@ from functools import partial
 
 from dateutil.relativedelta import relativedelta
 
+from trytond import tx
 from trytond.model.exceptions import AccessError
 from trytond.modules.company.tests import (
     CompanyTestMixin, PartyCompanyCheckEraseMixin, create_company, set_company)
 from trytond.modules.stock.exceptions import (
     LocationValidationError, MoveOriginWarning, PeriodCloseError,
     ProductStockWarning)
-from trytond.pool import Pool
 from trytond.tests.test_tryton import ModuleTestCase, with_transaction
-from trytond.transaction import Transaction, check_access
+from trytond.transaction import check_access
 
 
 class StockTestCase(
@@ -28,7 +28,7 @@ class StockTestCase(
     @with_transaction()
     def test_move_internal_quantity(self):
         'Test Move.internal_quantity'
-        pool = Pool()
+        pool = tx.pool
         Uom = pool.get('product.uom')
         Template = pool.get('product.template')
         Product = pool.get('product.product')
@@ -81,14 +81,14 @@ class StockTestCase(
     @with_transaction()
     def test_products_by_location(self):
         'Test products_by_location'
-        pool = Pool()
+        pool = tx.pool
         Uom = pool.get('product.uom')
         Template = pool.get('product.template')
         Product = pool.get('product.product')
         Location = pool.get('stock.location')
         Move = pool.get('stock.move')
         Period = pool.get('stock.period')
-        transaction = Transaction()
+        transaction = tx.transaction
 
         kg, = Uom.search([('name', '=', 'Kilogram')])
         g, = Uom.search([('name', '=', 'Gram')])
@@ -369,7 +369,7 @@ class StockTestCase(
     @with_transaction()
     def test_products_by_location_with_childs(self):
         'Test products_by_location with_childs and stock_skip_warehouse'
-        pool = Pool()
+        pool = tx.pool
         Uom = pool.get('product.uom')
         Template = pool.get('product.template')
         Product = pool.get('product.product')
@@ -444,13 +444,13 @@ class StockTestCase(
                 products_by_location[(warehouse.id, product.id)], 1)
             self.assertEqual(products_by_location[(storage.id, product.id)], 2)
 
-            with Transaction().set_context(locations=[warehouse.id]):
+            with tx.transaction.set_context(locations=[warehouse.id]):
                 found_products = Product.search([
                         ('quantity', '=', 1),
                         ])
                 self.assertListEqual([product], found_products)
 
-            with Transaction().set_context(stock_skip_warehouse=True):
+            with tx.transaction.set_context(stock_skip_warehouse=True):
                 products_by_location = Product.products_by_location(
                     [warehouse.id],
                     grouping_filter=([product.id],),
@@ -462,7 +462,7 @@ class StockTestCase(
                 self.assertEqual(
                     products_by_location_all[(warehouse.id, product.id)], 2)
 
-                with Transaction().set_context(locations=[warehouse.id]):
+                with tx.transaction.set_context(locations=[warehouse.id]):
                     found_products = Product.search([
                             ('quantity', '=', 2),
                             ])
@@ -471,7 +471,7 @@ class StockTestCase(
     @with_transaction()
     def test_products_by_location_flat_childs(self, period_closed=False):
         "Test products_by_location on flat_childs"
-        pool = Pool()
+        pool = tx.pool
         Uom = pool.get('product.uom')
         Template = pool.get('product.template')
         Product = pool.get('product.product')
@@ -583,7 +583,7 @@ class StockTestCase(
     @with_transaction()
     def test_products_by_location_2nd_level_flat_childs(self):
         "Test products_by_location on 2nd level flat_childs"
-        pool = Pool()
+        pool = tx.pool
         Uom = pool.get('product.uom')
         Template = pool.get('product.template')
         Product = pool.get('product.product')
@@ -671,7 +671,7 @@ class StockTestCase(
     @with_transaction()
     def test_products_by_location_grouped_by_date(self):
         "Test products_by_location grouped by date"
-        pool = Pool()
+        pool = tx.pool
         Uom = pool.get('product.uom')
         Template = pool.get('product.template')
         Product = pool.get('product.product')
@@ -720,10 +720,10 @@ class StockTestCase(
                         'effective_date': today + relativedelta(days=5),
                         'company': company.id,
                         }])
-            with Transaction().set_context(_skip_warnings=True):
+            with tx.transaction.set_context(_skip_warnings=True):
                 Move.do(moves)
 
-            with Transaction().set_context(stock_date_start=today):
+            with tx.transaction.set_context(stock_date_start=today):
                 products_by_location = Product.products_by_location(
                     [storage.id],
                     grouping=('date', 'product'),
@@ -741,7 +741,7 @@ class StockTestCase(
     @with_transaction()
     def test_templates_by_location(self, period_closed=False):
         "Test products_by_location grouped by template"
-        pool = Pool()
+        pool = tx.pool
         Uom = pool.get('product.uom')
         Template = pool.get('product.template')
         Product = pool.get('product.product')
@@ -811,14 +811,14 @@ class StockTestCase(
     @with_transaction()
     def test_period(self):
         'Test period'
-        pool = Pool()
+        pool = tx.pool
         Uom = pool.get('product.uom')
         Template = pool.get('product.template')
         Product = pool.get('product.product')
         Location = pool.get('stock.location')
         Move = pool.get('stock.move')
         Period = pool.get('stock.period')
-        transaction = Transaction()
+        transaction = tx.transaction
 
         unit, = Uom.search([('name', '=', 'Unit')])
         template, = Template.create([{
@@ -994,7 +994,7 @@ class StockTestCase(
     @with_transaction()
     def test_check_origin(self):
         'Test Move check_origin'
-        pool = Pool()
+        pool = tx.pool
         Uom = pool.get('product.uom')
         Template = pool.get('product.template')
         Product = pool.get('product.product')
@@ -1043,7 +1043,7 @@ class StockTestCase(
 
     @with_transaction()
     def _test_assign_try(self, quantity, quantities, success, result):
-        pool = Pool()
+        pool = tx.pool
         Template = pool.get('product.template')
         Product = pool.get('product.product')
         Uom = pool.get('product.uom')
@@ -1107,7 +1107,7 @@ class StockTestCase(
     @with_transaction()
     def test_assign_try_chained(self):
         "Test Move assign_try chained"
-        pool = Pool()
+        pool = tx.pool
         Template = pool.get('product.template')
         Product = pool.get('product.product')
         Uom = pool.get('product.uom')
@@ -1160,7 +1160,7 @@ class StockTestCase(
     @with_transaction()
     def test_assign_try_skip_to_location(self):
         "Test Move assign_try skip to_location"
-        pool = Pool()
+        pool = tx.pool
         Template = pool.get('product.template')
         Product = pool.get('product.product')
         Uom = pool.get('product.uom')
@@ -1210,7 +1210,7 @@ class StockTestCase(
     @with_transaction()
     def test_assign_try_prefer_from_location(self):
         "Test Move assign_try prefer from location"
-        pool = Pool()
+        pool = tx.pool
         Template = pool.get('product.template')
         Product = pool.get('product.product')
         Uom = pool.get('product.uom')
@@ -1276,7 +1276,7 @@ class StockTestCase(
     @with_transaction()
     def test_assign_without_moves(self):
         "Test Move assign_try with empty moves"
-        pool = Pool()
+        pool = tx.pool
         Move = pool.get('stock.move')
 
         self.assertTrue(Move.assign_try([]))
@@ -1284,7 +1284,7 @@ class StockTestCase(
     @with_transaction()
     def test_assign_try_modified_move(self):
         "Test Move assign_try with modified move"
-        pool = Pool()
+        pool = tx.pool
         Template = pool.get('product.template')
         Product = pool.get('product.product')
         Uom = pool.get('product.uom')
@@ -1353,7 +1353,7 @@ class StockTestCase(
     @with_transaction()
     def test_products_by_location_assign(self):
         "Test products by location for assignation"
-        pool = Pool()
+        pool = tx.pool
         Template = pool.get('product.template')
         Product = pool.get('product.product')
         Uom = pool.get('product.uom')
@@ -1400,7 +1400,7 @@ class StockTestCase(
                         }])
 
             Move.assign([move_supplier])
-            with Transaction().set_context(
+            with tx.transaction.set_context(
                     stock_date_end=today,
                     stock_assign=True):
                 pbl = Product.products_by_location(
@@ -1408,7 +1408,7 @@ class StockTestCase(
                 self.assertDictEqual(pbl, {})
 
             Move.assign([move_customer])
-            with Transaction().set_context(
+            with tx.transaction.set_context(
                     stock_date_end=today,
                     stock_assign=True):
                 pbl = Product.products_by_location(
@@ -1416,21 +1416,21 @@ class StockTestCase(
                 self.assertDictEqual(pbl, {(storage.id, product.id): -5})
 
             Move.do([move_supplier])
-            with Transaction().set_context(
+            with tx.transaction.set_context(
                     stock_date_end=today,
                     stock_assign=True):
                 pbl = Product.products_by_location(
                     [storage.id], grouping_filter=([product.id],))
                 self.assertDictEqual(pbl, {(storage.id, product.id): 5})
 
-            with Transaction().set_context(
+            with tx.transaction.set_context(
                     stock_date_end=today + relativedelta(days=1),
                     stock_assign=True):
                 pbl = Product.products_by_location(
                     [storage.id], grouping_filter=([product.id],))
                 self.assertDictEqual(pbl, {(storage.id, product.id): 5})
 
-            with Transaction().set_context(
+            with tx.transaction.set_context(
                     stock_date_start=today - relativedelta(days=1),
                     stock_date_end=today - relativedelta(days=1),
                     stock_assign=True):
@@ -1438,7 +1438,7 @@ class StockTestCase(
                     [storage.id], grouping_filter=([product.id],))
                 self.assertDictEqual(pbl, {})
 
-            with Transaction().set_context(
+            with tx.transaction.set_context(
                     stock_date_start=today - relativedelta(days=1),
                     stock_date_end=today,
                     stock_assign=True):
@@ -1446,7 +1446,7 @@ class StockTestCase(
                     [storage.id], grouping_filter=([product.id],))
                 self.assertDictEqual(pbl, {(storage.id, product.id): 5})
 
-            with Transaction().set_context(
+            with tx.transaction.set_context(
                     stock_date_start=today,
                     stock_date_end=today,
                     stock_assign=True):
@@ -1454,7 +1454,7 @@ class StockTestCase(
                     [storage.id], grouping_filter=([product.id],))
                 self.assertDictEqual(pbl, {(storage.id, product.id): 5})
 
-            with Transaction().set_context(
+            with tx.transaction.set_context(
                     stock_date_start=today,
                     stock_date_end=today + relativedelta(days=1),
                     stock_assign=True):
@@ -1462,7 +1462,7 @@ class StockTestCase(
                     [storage.id], grouping_filter=([product.id],))
                 self.assertDictEqual(pbl, {(storage.id, product.id): 5})
 
-            with Transaction().set_context(
+            with tx.transaction.set_context(
                     stock_date_start=today + relativedelta(days=1),
                     stock_date_end=today + relativedelta(days=1),
                     stock_assign=True):
@@ -1473,7 +1473,7 @@ class StockTestCase(
     @with_transaction()
     def test_location_inactive_without_move(self):
         "Test inactivate location without move"
-        pool = Pool()
+        pool = tx.pool
         Location = pool.get('stock.location')
         storage, = Location.search([('code', '=', 'STO')])
         location, = Location.create([{
@@ -1487,7 +1487,7 @@ class StockTestCase(
     @with_transaction()
     def test_location_inactive_with_quantity(self):
         "Test inactivate location with quantity"
-        pool = Pool()
+        pool = tx.pool
         Location = pool.get('stock.location')
         Move = pool.get('stock.move')
         Template = pool.get('product.template')
@@ -1526,7 +1526,7 @@ class StockTestCase(
     @with_transaction()
     def test_location_inactive_with_draft_moves(self):
         "Test inactivate location with draft moves"
-        pool = Pool()
+        pool = tx.pool
         Location = pool.get('stock.location')
         Move = pool.get('stock.move')
         Template = pool.get('product.template')
@@ -1570,7 +1570,7 @@ class StockTestCase(
     @with_transaction()
     def test_inactive_products_with_stock(self):
         "Test inactivate products with stock"
-        pool = Pool()
+        pool = tx.pool
         Location = pool.get('stock.location')
         Move = pool.get('stock.move')
         Template = pool.get('product.template')
@@ -1642,7 +1642,7 @@ class StockTestCase(
     @with_transaction()
     def test_inactive_products_one_with_stock(self):
         "Test inactivate products one with stock"
-        pool = Pool()
+        pool = tx.pool
         Location = pool.get('stock.location')
         Move = pool.get('stock.move')
         Template = pool.get('product.template')
@@ -1696,7 +1696,7 @@ class StockTestCase(
     @with_transaction()
     def test_location_inactive_with_consumable_product(self):
         "Test inactive location with consumable products"
-        pool = Pool()
+        pool = tx.pool
         Location = pool.get('stock.location')
         Move = pool.get('stock.move')
         Template = pool.get('product.template')

@@ -2,10 +2,10 @@
 # this repository contains the full copyright notices and license terms.
 from collections import defaultdict
 
+from trytond import tx
 from trytond.model import fields
-from trytond.pool import Pool, PoolMeta
+from trytond.pool import PoolMeta
 from trytond.pyson import Eval
-from trytond.transaction import Transaction
 
 
 class Work(metaclass=PoolMeta):
@@ -49,7 +49,7 @@ class Work(metaclass=PoolMeta):
 
     @classmethod
     def set_timesheet_lines(cls, works, name, value):
-        pool = Pool()
+        pool = tx.pool
         TimesheetWork = pool.get('timesheet.work')
         if value:
             timesheet_works = [tw for w in works for tw in w.timesheet_works]
@@ -65,7 +65,7 @@ class Work(metaclass=PoolMeta):
 
     @classmethod
     def on_delete(cls, works):
-        pool = Pool()
+        pool = tx.pool
         TimesheetWork = pool.get('timesheet.work')
         callback = super().on_delete(works)
         timesheet_works = [w for pw in works for w in pw.timesheet_works]
@@ -74,7 +74,7 @@ class Work(metaclass=PoolMeta):
 
     @classmethod
     def _set_timesheet_work(cls, works):
-        pool = Pool()
+        pool = tx.pool
         Timesheet = pool.get('timesheet.work')
         Date = pool.get('ir.date')
 
@@ -82,7 +82,7 @@ class Work(metaclass=PoolMeta):
         to_delete = []
         to_write = defaultdict(list)
         for work in works:
-            with Transaction().set_context(company=work.company.id):
+            with tx.transaction.set_context(company=work.company.id):
                 today = Date.today()
             if work.timesheet_available:
                 ended = work.state in {'done', 'cancelled'}

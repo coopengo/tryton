@@ -3,8 +3,8 @@
 
 from itertools import groupby
 
+from trytond import tx
 from trytond.pool import PoolMeta
-from trytond.transaction import Transaction
 
 
 class Sale(metaclass=PoolMeta):
@@ -38,7 +38,7 @@ class Sale(metaclass=PoolMeta):
         return invoice_domain
 
     def _get_invoice_sale(self):
-        transaction = Transaction()
+        transaction = tx.transaction
         context = transaction.context
         invoice = super()._get_invoice_sale()
         if (not context.get('skip_grouping', False)

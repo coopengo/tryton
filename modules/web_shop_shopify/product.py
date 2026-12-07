@@ -5,13 +5,13 @@ from decimal import Decimal
 import pyactiveresource
 import shopify
 
+from trytond import tx
 from trytond.i18n import gettext
 from trytond.model import ModelSQL, ModelView, fields
 from trytond.model.exceptions import AccessError
-from trytond.pool import Pool, PoolMeta
+from trytond.pool import PoolMeta
 from trytond.pyson import Bool, Eval, If
 from trytond.tools import grouped_slice, slugify
-from trytond.transaction import Transaction
 
 from .common import IdentifiersMixin, IdentifiersUpdateMixin
 
@@ -89,7 +89,7 @@ class Template(IdentifiersMixin, metaclass=PoolMeta):
 
     @classmethod
     def get_shopify_identifier_to_update(cls, templates):
-        pool = Pool()
+        pool = tx.pool
         Product = pool.get('product.product')
         products = [p for t in templates for p in t.products]
         return (super().get_shopify_identifier_to_update(templates)
@@ -159,14 +159,14 @@ class Product(IdentifiersMixin, metaclass=PoolMeta):
 
     @classmethod
     def get_shopify_identifier_to_update(cls, records):
-        pool = Pool()
+        pool = tx.pool
         InventoryItem = pool.get('product.shopify_inventory_item')
         items = InventoryItem.browse(records)
         return (super().get_shopify_identifier_to_update(records)
             + sum((list(i.shopify_identifiers) for i in items), []))
 
     def set_shopify_identifier(self, web_shop, identifier=None):
-        pool = Pool()
+        pool = tx.pool
         InventoryItem = pool.get('product.shopify_inventory_item')
         if not identifier:
             inventory_item = InventoryItem(self.id)
@@ -183,7 +183,7 @@ class Product(IdentifiersMixin, metaclass=PoolMeta):
     def get_shopify(
             self, shop, price, tax, shop_taxes_included=True,
             shop_weight_unit=None):
-        pool = Pool()
+        pool = tx.pool
         ModelData = pool.get('ir.model.data')
         Uom = pool.get('product.uom')
         shopify_id = self.get_shopify_identifier(shop)
@@ -243,7 +243,7 @@ class Product(IdentifiersMixin, metaclass=PoolMeta):
         return {}
 
     def shopify_price(self, price, tax, taxes_included=True):
-        pool = Pool()
+        pool = tx.pool
         Uom = pool.get('product.uom')
         if price is None or tax is None:
             return None
@@ -263,7 +263,7 @@ class Product(IdentifiersMixin, metaclass=PoolMeta):
 
     @property
     def shopify_quantity(self):
-        pool = Pool()
+        pool = tx.pool
         Uom = pool.get('product.uom')
         quantity = self.forecast_quantity
         if quantity < 0:
@@ -293,13 +293,13 @@ class ShopifyInventoryItem(IdentifiersMixin, ModelSQL, ModelView):
 
     @classmethod
     def table_query(cls):
-        return Pool().get('product.product').__table__()
+        return tx.pool.get('product.product').__table__()
 
     def get_product(self, name):
         return self.id
 
     def get_shopify(self, shop):
-        pool = Pool()
+        pool = tx.pool
         Product = pool.get('product.product')
         SaleLine = pool.get('sale.line')
         movable_types = SaleLine.movable_types()
@@ -332,11 +332,11 @@ class ShopifyInventoryItem_Customs(metaclass=PoolMeta):
     __name__ = 'product.shopify_inventory_item'
 
     def get_shopify(self, shop):
-        pool = Pool()
+        pool = tx.pool
         Date = pool.get('ir.date')
         inventory_item = super().get_shopify(shop)
         if inventory_item:
-            with Transaction().set_context(company=shop.company.id):
+            with tx.transaction.set_context(company=shop.company.id):
                 today = Date.today()
             inventory_item.country_code_of_origin = (
                 self.product.country_of_origin.code
@@ -370,7 +370,7 @@ class Product_TariffCode(IdentifiersUpdateMixin, metaclass=PoolMeta):
 
     @classmethod
     def get_shopify_identifier_to_update(cls, records):
-        pool = Pool()
+        pool = tx.pool
         Template = pool.get('product.template')
         Category = pool.get('product.category')
         templates = set()
@@ -477,7 +477,7 @@ class AttributeSet(IdentifiersUpdateMixin, metaclass=PoolMeta):
 
     @classmethod
     def get_shopify_identifier_to_update(cls, sets):
-        pool = Pool()
+        pool = tx.pool
         Template = pool.get('product.template')
         templates = []
         for sub_sets in grouped_slice(sets):
@@ -504,7 +504,7 @@ class Attribute(IdentifiersUpdateMixin, metaclass=PoolMeta):
 
     @classmethod
     def get_shopify_identifier_to_update(cls, attributes):
-        pool = Pool()
+        pool = tx.pool
         Set = pool.get('product.attribute.set')
         sets = Set.browse(sum((a.sets for a in attributes), ()))
         return Set.get_shopify_identifier_to_update(sets)
@@ -520,7 +520,7 @@ class Image(IdentifiersMixin, metaclass=PoolMeta):
 
     @classmethod
     def on_write(cls, images, values):
-        pool = Pool()
+        pool = tx.pool
         Identifier = pool.get('web.shop.shopify_identifier')
         callback = super().on_write(images, values)
         if values.keys() & {'image', 'template', 'web_shop'}:

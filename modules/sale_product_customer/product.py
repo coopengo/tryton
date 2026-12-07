@@ -1,10 +1,11 @@
 # This file is part of Tryton.  The COPYRIGHT file at the top level of
 # this repository contains the full copyright notices and license terms.
 
+from trytond import tx
 from trytond.model import (
     MatchMixin, ModelSQL, ModelView, fields, sequence_ordered)
 from trytond.modules.product import ProductDeactivatableMixin
-from trytond.pool import Pool, PoolMeta
+from trytond.pool import PoolMeta
 from trytond.pyson import Bool, Eval, If
 from trytond.tools import is_full_text, lstrip_wildcard
 
@@ -100,7 +101,7 @@ class Template(metaclass=PoolMeta):
 
     @classmethod
     def copy(cls, templates, default=None):
-        pool = Pool()
+        pool = tx.pool
         ProductCustomer = pool.get('sale.product_customer')
         if default is None:
             default = {}
@@ -144,7 +145,7 @@ class Product(metaclass=PoolMeta):
 
     @classmethod
     def copy(cls, products, default=None):
-        pool = Pool()
+        pool = tx.pool
         ProductCustomer = pool.get('sale.product_customer')
         if default is None:
             default = {}

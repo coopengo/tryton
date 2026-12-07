@@ -6,7 +6,7 @@ import urllib.request
 
 import PIL.Image
 
-from trytond.pool import Pool
+from trytond import tx
 from trytond.tests.test_tryton import (
     TEST_NETWORK, ModuleTestCase, with_transaction)
 
@@ -19,7 +19,7 @@ class ProductImageTestCase(ModuleTestCase):
     @with_transaction()
     def test_image_square(self):
         "Test image square"
-        pool = Pool()
+        pool = tx.pool
         Image = pool.get('product.image')
         Template = pool.get('product.template')
         Uom = pool.get('product.uom')
@@ -50,7 +50,7 @@ class ProductImageTestCase(ModuleTestCase):
     @with_transaction()
     def test_image_non_square(self):
         "Test image non square"
-        pool = Pool()
+        pool = tx.pool
         Image = pool.get('product.image')
         Template = pool.get('product.template')
         Uom = pool.get('product.uom')
@@ -80,7 +80,7 @@ class ProductImageTestCase(ModuleTestCase):
     @with_transaction()
     def test_round_size(self):
         "Test round size"
-        pool = Pool()
+        pool = tx.pool
         Image = pool.get('product.image')
         for size, result in [
                 (1, 1),
@@ -97,7 +97,7 @@ class ProductImageTestCase(ModuleTestCase):
     @with_transaction()
     def test_get_image_url(self):
         "Test get_image_url"
-        pool = Pool()
+        pool = tx.pool
         Image = pool.get('product.image')
         Template = pool.get('product.template')
         Uom = pool.get('product.uom')

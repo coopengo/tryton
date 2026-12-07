@@ -7,11 +7,10 @@ from urllib.parse import quote, urljoin
 
 from sql.aggregate import Count
 
+from trytond import tx
 from trytond.config import config
 from trytond.model import ModelSQL, ModelView, fields
-from trytond.pool import Pool
 from trytond.tools import grouped_slice, reduce_ids
-from trytond.transaction import Transaction
 from trytond.url import http_host
 from trytond.wsgi import Base64Converter
 
@@ -36,7 +35,7 @@ class ShortenedURL(ModelSQL, ModelView):
 
         url_parts = {
             'database': Base64Converter(None).to_url(
-                Transaction().database.name),
+                tx.transaction.database.name),
             }
         for shortened in shortened_urls:
             url_parts['short_id'] = cls._shorten(shortened.id)
@@ -46,11 +45,11 @@ class ShortenedURL(ModelSQL, ModelView):
 
     @classmethod
     def get_count(cls, shortened_urls, name):
-        pool = Pool()
+        pool = tx.pool
         URLAccess = pool.get('web.shortened_url.access')
 
         access = URLAccess.__table__()
-        cursor = Transaction().connection.cursor()
+        cursor = tx.transaction.connection.cursor()
 
         counts = {s.id: 0 for s in shortened_urls}
         for sub_ids in grouped_slice(shortened_urls):
@@ -67,7 +66,7 @@ class ShortenedURL(ModelSQL, ModelView):
 
     @classmethod
     def get_models(cls):
-        pool = Pool()
+        pool = tx.pool
         Model = pool.get('ir.model')
         get_name = Model.get_name
         models = cls._get_models()
@@ -94,7 +93,7 @@ class ShortenedURL(ModelSQL, ModelView):
         return cls.search([('id', '=', id)], limit=1)[0]
 
     def access(self, **values):
-        pool = Pool()
+        pool = tx.pool
         URLAccess = pool.get('web.shortened_url.access')
 
         URLAccess(url=self, **values).save()

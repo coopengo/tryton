@@ -1,9 +1,9 @@
 # This file is part of Tryton.  The COPYRIGHT file at the top level of
 # this repository contains the full copyright notices and license terms.
+from trytond import tx
 from trytond.config import config
 from trytond.model import fields
 from trytond.pool import PoolMeta
-from trytond.transaction import Transaction
 
 price_decimal = config.getint('product', 'price_decimal', default=6)
 
@@ -18,7 +18,7 @@ class Configuration(metaclass=PoolMeta):
         table = cls.__table__()
 
         # set price_decimal to 6
-        cursor = Transaction().connection.cursor()
+        cursor = tx.transaction.connection.cursor()
         cursor.execute(*table.update([table.product_price_decimal], [6]))
 
     @classmethod

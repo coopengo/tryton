@@ -2,9 +2,9 @@
 # this repository contains the full copyright notices and license terms.
 import urllib.parse
 
+from trytond import tx
 from trytond.model import fields
 from trytond.pool import PoolMeta
-from trytond.transaction import Transaction
 
 
 class Address(metaclass=PoolMeta):
@@ -15,7 +15,7 @@ class Address(metaclass=PoolMeta):
 
     @fields.depends('full_address')
     def on_change_with_google_maps_url(self, name=None):
-        lang = Transaction().language[:2]
+        lang = tx.transaction.language[:2]
         url = ' '.join((self.full_address or '').splitlines())
         if url.strip():
             return 'http://maps.google.com/maps?hl=%s&q=%s' % \

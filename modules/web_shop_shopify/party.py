@@ -1,6 +1,7 @@
 # This file is part of Tryton.  The COPYRIGHT file at the top level of
 # this repository contains the full copyright notices and license terms.
-from trytond.pool import Pool, PoolMeta
+from trytond import tx
+from trytond.pool import PoolMeta
 from trytond.tools import remove_forbidden_chars
 
 from .common import IdentifiersMixin, setattr_changed
@@ -11,7 +12,7 @@ class Party(IdentifiersMixin, metaclass=PoolMeta):
 
     @classmethod
     def get_from_shopify(cls, shop, customer):
-        pool = Pool()
+        pool = tx.pool
         ContactMechanism = pool.get('party.contact_mechanism')
         party = cls.search_shopify_identifier(shop, customer.id)
         if not party:
@@ -39,7 +40,7 @@ class Party(IdentifiersMixin, metaclass=PoolMeta):
         return party
 
     def get_address_from_shopify(self, shopify_address):
-        pool = Pool()
+        pool = tx.pool
         Address = pool.get('party.address')
         shopify_values = Address.get_shopify_values(shopify_address)
         for address in self.addresses:
@@ -56,7 +57,7 @@ class Address(metaclass=PoolMeta):
 
     @classmethod
     def get_shopify_values(self, address):
-        pool = Pool()
+        pool = tx.pool
         Country = pool.get('country.country')
         Subdivision = pool.get('country.subdivision')
         SubdivisionType = pool.get('party.address.subdivision_type')

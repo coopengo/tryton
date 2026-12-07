@@ -6,6 +6,7 @@ from sql import Literal, Null
 from sql.aggregate import Sum
 from sql.conditionals import Coalesce
 
+from trytond import tx
 from trytond import backend
 from trytond.i18n import gettext
 from trytond.model import ModelSQL, fields
@@ -13,10 +14,9 @@ from trytond.modules.company.model import (
     CompanyMultiValueMixin, CompanyValueMixin)
 from trytond.modules.currency.fields import Monetary
 from trytond.modules.party.exceptions import EraseError
-from trytond.pool import Pool, PoolMeta
+from trytond.pool import PoolMeta
 from trytond.pyson import Eval, If
 from trytond.tools import grouped_slice, reduce_ids, sqlite_apply_types
-from trytond.transaction import Transaction
 
 from .exceptions import AccountMissing
 
@@ -85,14 +85,14 @@ class Party(CompanyMultiValueMixin, metaclass=PoolMeta):
 
     @classmethod
     def multivalue_model(cls, field):
-        pool = Pool()
+        pool = tx.pool
         if field in account_names:
             return pool.get('party.party.account')
         return super().multivalue_model(field)
 
     @classmethod
     def _default_tax_rule(cls, type_, **pattern):
-        pool = Pool()
+        pool = tx.pool
         Configuration = pool.get('account.configuration')
         config = Configuration(1)
         assert type_ in {'customer', 'supplier'}
@@ -109,9 +109,9 @@ class Party(CompanyMultiValueMixin, metaclass=PoolMeta):
         return cls._default_tax_rule('supplier', **pattern)
 
     def get_currency(self, name):
-        pool = Pool()
+        pool = tx.pool
         Company = pool.get('company.company')
-        company_id = Transaction().context.get('company')
+        company_id = tx.transaction.context.get('company')
         if company_id is not None and company_id >= 0:
             company = Company(company_id)
             return company.currency
@@ -122,13 +122,13 @@ class Party(CompanyMultiValueMixin, metaclass=PoolMeta):
         Function to compute receivable, payable (today or not) for party ids.
         '''
         result = {}
-        pool = Pool()
+        pool = tx.pool
         MoveLine = pool.get('account.move.line')
         Account = pool.get('account.account')
         AccountType = pool.get('account.account.type')
         User = pool.get('res.user')
         Date = pool.get('ir.date')
-        cursor = Transaction().connection.cursor()
+        cursor = tx.transaction.connection.cursor()
 
         line = MoveLine.__table__()
         account = Account.__table__()
@@ -140,12 +140,12 @@ class Party(CompanyMultiValueMixin, metaclass=PoolMeta):
                 raise Exception('Bad argument')
             result[name] = dict((p.id, Decimal('0.0')) for p in parties)
 
-        user = User(Transaction().user)
+        user = User(tx.transaction.user)
         if not user.company:
             return result
         company_id = user.company.id
         exp = Decimal(str(10.0 ** -user.company.currency.digits))
-        with Transaction().set_context(company=company_id):
+        with tx.transaction.set_context(company=company_id):
             today = Date.today()
 
         amount = Sum(Coalesce(line.debit, 0) - Coalesce(line.credit, 0))
@@ -179,7 +179,7 @@ class Party(CompanyMultiValueMixin, metaclass=PoolMeta):
 
     @classmethod
     def search_receivable_payable(cls, name, clause):
-        pool = Pool()
+        pool = tx.pool
         MoveLine = pool.get('account.move.line')
         Account = pool.get('account.account')
         AccountType = pool.get('account.account.type')
@@ -195,11 +195,11 @@ class Party(CompanyMultiValueMixin, metaclass=PoolMeta):
             raise Exception('Bad argument')
         _, operator, value = clause
 
-        user = User(Transaction().user)
+        user = User(tx.transaction.user)
         if not user.company:
             return []
         company_id = user.company.id
-        with Transaction().set_context(company=company_id):
+        with tx.transaction.set_context(company=company_id):
             today = Date.today()
 
         code = name
@@ -232,15 +232,15 @@ class Party(CompanyMultiValueMixin, metaclass=PoolMeta):
 
     @property
     def account_payable_used(self):
-        pool = Pool()
+        pool = tx.pool
         Configuration = pool.get('account.configuration')
         account = self.account_payable
         if not account:
-            with Transaction().set_context(self._context):
+            with tx.transaction.set_context(self._context):
                 config = Configuration(1)
                 account = config.get_multivalue('default_account_payable')
         # Allow empty values on on_change
-        if not account and not Transaction().readonly:
+        if not account and not tx.transaction.readonly:
             raise AccountMissing(
                 gettext('account.msg_party_missing_payable_account',
                     party=self.rec_name))
@@ -249,15 +249,15 @@ class Party(CompanyMultiValueMixin, metaclass=PoolMeta):
 
     @property
     def account_receivable_used(self):
-        pool = Pool()
+        pool = tx.pool
         Configuration = pool.get('account.configuration')
         account = self.account_receivable
         if not account:
-            with Transaction().set_context(self._context):
+            with tx.transaction.set_context(self._context):
                 config = Configuration(1)
                 account = config.get_multivalue('default_account_receivable')
         # Allow empty values on on_change
-        if not account and not Transaction().readonly:
+        if not account and not tx.transaction.readonly:
             raise AccountMissing(
                 gettext('account.msg_party_missing_receivable_account',
                     party=self.rec_name))
@@ -276,7 +276,7 @@ class Party(CompanyMultiValueMixin, metaclass=PoolMeta):
     @classmethod
     def copy(cls, parties, default=None):
         default = default.copy() if default else {}
-        if Transaction().check_access:
+        if tx.transaction.check_access:
             fields = [
                 'accounts',
                 'account_payable', 'account_receivable',

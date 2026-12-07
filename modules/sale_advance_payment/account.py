@@ -1,8 +1,9 @@
 # This file is part of Tryton.  The COPYRIGHT file at the top level of
 # this repository contains the full copyright notices and license terms.
 
+from trytond import tx
 from trytond.model import fields
-from trytond.pool import Pool, PoolMeta
+from trytond.pool import PoolMeta
 from trytond.pyson import Bool, Eval, If
 
 
@@ -48,7 +49,7 @@ class Invoice(metaclass=PoolMeta):
     __name__ = 'account.invoice'
 
     def get_sales(self, name):
-        pool = Pool()
+        pool = tx.pool
         AdvancePaymentCondition = pool.get('sale.advance_payment.condition')
 
         sales = set(super().get_sales(name))
@@ -83,7 +84,7 @@ class InvoiceLine(metaclass=PoolMeta):
 
     @property
     def origin_name(self):
-        pool = Pool()
+        pool = tx.pool
         Condition = pool.get('sale.advance_payment.condition')
         name = super().origin_name
         if isinstance(self.origin, Condition) and self.origin.id >= 0:

@@ -6,11 +6,10 @@ import uuid
 from email.message import EmailMessage
 from unittest.mock import patch
 
-from trytond.pool import Pool
+from trytond import tx
 from trytond.protocols.wrappers import HTTPStatus
 from trytond.tests.test_tryton import (
     ModuleTestCase, RouteTestCase, with_transaction)
-from trytond.transaction import Transaction
 
 
 class InboundEmailTestCase(ModuleTestCase):
@@ -49,7 +48,7 @@ class InboundEmailTestCase(ModuleTestCase):
     @with_transaction()
     def test_inbox_identifier(self):
         "Test inbox identifier"
-        pool = Pool()
+        pool = tx.pool
         Inbox = pool.get('inbound.email.inbox')
 
         inbox = Inbox(name="Test")
@@ -71,7 +70,7 @@ class InboundEmailTestCase(ModuleTestCase):
     @with_transaction()
     def test_email_from_webhook(self):
         "Test email from webhook"
-        pool = Pool()
+        pool = tx.pool
         Email = pool.get('inbound.email')
         Inbox = pool.get('inbound.email.inbox')
 
@@ -105,7 +104,7 @@ class InboundEmailTestCase(ModuleTestCase):
     @with_transaction()
     def test_email_as_dict_raw(self):
         "Test raw email as dict"
-        pool = Pool()
+        pool = tx.pool
         Email = pool.get('inbound.email')
 
         message = self.get_message()
@@ -116,7 +115,7 @@ class InboundEmailTestCase(ModuleTestCase):
     @with_transaction()
     def test_email_as_dict_mailchimp(self):
         "Test mailchimp email as dict"
-        pool = Pool()
+        pool = tx.pool
         Email = pool.get('inbound.email')
 
         message = self.get_message()
@@ -131,7 +130,7 @@ class InboundEmailTestCase(ModuleTestCase):
     @with_transaction()
     def test_email_as_dict_mailpace(self):
         "Test mailpace email as dict"
-        pool = Pool()
+        pool = tx.pool
         Email = pool.get('inbound.email')
 
         message = self.get_message()
@@ -145,7 +144,7 @@ class InboundEmailTestCase(ModuleTestCase):
     @with_transaction()
     def test_email_as_dict_postmark(self):
         "Test postmark email as dict"
-        pool = Pool()
+        pool = tx.pool
         Email = pool.get('inbound.email')
 
         data = json.dumps({
@@ -184,7 +183,7 @@ class InboundEmailTestCase(ModuleTestCase):
     @with_transaction()
     def test_email_as_dict_sendgrid(self):
         "Test sendgrid email as dict"
-        pool = Pool()
+        pool = tx.pool
         Email = pool.get('inbound.email')
 
         message = self.get_message()
@@ -198,7 +197,7 @@ class InboundEmailTestCase(ModuleTestCase):
     @with_transaction()
     def test_email_process(self):
         "Test email process"
-        pool = Pool()
+        pool = tx.pool
         Inbox = pool.get('inbound.email.inbox')
         Rule = pool.get('inbound.email.rule')
         Email = pool.get('inbound.email')
@@ -217,7 +216,7 @@ class InboundEmailTestCase(ModuleTestCase):
             run.assert_called_once_with(email)
 
     def _get_rule(self, **values):
-        pool = Pool()
+        pool = tx.pool
         Rule = pool.get('inbound.email.rule')
         for name in Rule._fields:
             values.setdefault(name, None)
@@ -288,7 +287,7 @@ class InboundEmailTestCase(ModuleTestCase):
     @with_transaction()
     def test_rule_run(self):
         "Test run rule"
-        pool = Pool()
+        pool = tx.pool
         Rule = pool.get('inbound.email.rule')
         Email = pool.get('inbound.email')
 
@@ -312,7 +311,7 @@ class InboundEmailRouteTestCase(RouteTestCase):
 
     @classmethod
     def setUpDatabase(cls):
-        pool = Pool()
+        pool = tx.pool
         Inbox = pool.get('inbound.email.inbox')
         Inbox(name="Test", identifier=cls.identifier).save()
 
@@ -329,7 +328,7 @@ class InboundEmailRouteTestCase(RouteTestCase):
 
         @with_transaction()
         def check():
-            pool = Pool()
+            pool = tx.pool
             Email = pool.get('inbound.email')
             email, = Email.search([])
 
@@ -339,7 +338,7 @@ class InboundEmailRouteTestCase(RouteTestCase):
                 self.assertTrue(email.inbox)
             finally:
                 Email.delete([email])
-            Transaction().commit()
+            tx.transaction.commit()
         check()
 
     def test_inbound_email_route_form(self):
@@ -356,7 +355,7 @@ class InboundEmailRouteTestCase(RouteTestCase):
 
         @with_transaction()
         def check():
-            pool = Pool()
+            pool = tx.pool
             Email = pool.get('inbound.email')
             email, = Email.search([])
 
@@ -366,7 +365,7 @@ class InboundEmailRouteTestCase(RouteTestCase):
                 self.assertTrue(email.inbox)
             finally:
                 Email.delete([email])
-            Transaction().commit()
+            tx.transaction.commit()
         check()
 
     def test_inbound_email_route_not_found(self):

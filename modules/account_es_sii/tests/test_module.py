@@ -3,18 +3,18 @@
 import datetime
 from decimal import Decimal
 
+from trytond import tx
 from trytond.modules.account.tests import create_chart, get_fiscalyear
 from trytond.modules.account_invoice.tests import set_invoice_sequences
 from trytond.modules.company.tests import create_company, set_company
 from trytond.modules.currency.tests import add_currency_rate, create_currency
-from trytond.pool import Pool
 from trytond.tests.test_tryton import ModuleTestCase, with_transaction
 
 today = datetime.date.today()
 
 
 def create_party(name, identifier_type, identifier_code):
-    pool = Pool()
+    pool = tx.pool
     Party = pool.get('party.party')
     party, = Party.create([{
                 'name': name,
@@ -28,7 +28,7 @@ def create_party(name, identifier_type, identifier_code):
 
 
 def create_invoice(type_, company, party, taxes, currency=None, quantity=1):
-    pool = Pool()
+    pool = tx.pool
     Account = pool.get('account.account')
     Journal = pool.get('account.journal')
     Invoice = pool.get('account.invoice')
@@ -117,7 +117,7 @@ class AccountEsSiiTestCase(ModuleTestCase):
     @with_transaction()
     def test_fiscalyear_sii_send_invoices(self):
         "Test Fiscalyear SII send invoices"
-        pool = Pool()
+        pool = tx.pool
         FiscalYear = pool.get('account.fiscalyear')
         company = create_company()
         with set_company(company):
@@ -142,7 +142,7 @@ class AccountEsSiiTestCase(ModuleTestCase):
     @with_transaction()
     def test_customer_invoice_sii_payload(self):
         "Test Customer Invoice SII Payload"
-        pool = Pool()
+        pool = tx.pool
         FiscalYear = pool.get('account.fiscalyear')
         Tax = pool.get('account.tax')
         company = create_company()
@@ -195,7 +195,7 @@ class AccountEsSiiTestCase(ModuleTestCase):
     @with_transaction()
     def test_customer_invoice_excempt_sii_payload(self):
         "Test Customer Invoice Excempt SII Payload"
-        pool = Pool()
+        pool = tx.pool
         FiscalYear = pool.get('account.fiscalyear')
         Tax = pool.get('account.tax')
         company = create_company()
@@ -235,7 +235,7 @@ class AccountEsSiiTestCase(ModuleTestCase):
     @with_transaction()
     def test_customer_surcharge_tax_invoice_sii_payload(self):
         "Test Customer Surcharge Tax Invoice SII Payload"
-        pool = Pool()
+        pool = tx.pool
         FiscalYear = pool.get('account.fiscalyear')
         Tax = pool.get('account.tax')
         company = create_company()
@@ -279,7 +279,7 @@ class AccountEsSiiTestCase(ModuleTestCase):
     @with_transaction()
     def test_customer_intracomunitary_invoice_sii_payload(self):
         "Test Customer Intracomunitary Invoice Excempt SII Payload"
-        pool = Pool()
+        pool = tx.pool
         FiscalYear = pool.get('account.fiscalyear')
         Tax = pool.get('account.tax')
         company = create_company()
@@ -320,7 +320,7 @@ class AccountEsSiiTestCase(ModuleTestCase):
     @with_transaction()
     def test_customer_invoice_alternate_currency_sii_payload(self):
         "Test Customer Invoice Alternate Currency SII Payload"
-        pool = Pool()
+        pool = tx.pool
         FiscalYear = pool.get('account.fiscalyear')
         Tax = pool.get('account.tax')
         company = create_company()
@@ -364,7 +364,7 @@ class AccountEsSiiTestCase(ModuleTestCase):
     @with_transaction()
     def test_customer_invoice_multiple_taxes_sii_payload(self):
         "Test Customer Invoice Multiple Taxes SII Payload"
-        pool = Pool()
+        pool = tx.pool
         FiscalYear = pool.get('account.fiscalyear')
         Tax = pool.get('account.tax')
         company = create_company()
@@ -418,7 +418,7 @@ class AccountEsSiiTestCase(ModuleTestCase):
     @with_transaction()
     def test_customer_credit_note_sii_payload(self):
         "Test Customer Credit Note SII Payload"
-        pool = Pool()
+        pool = tx.pool
         FiscalYear = pool.get('account.fiscalyear')
         Tax = pool.get('account.tax')
         company = create_company()
@@ -463,7 +463,7 @@ class AccountEsSiiTestCase(ModuleTestCase):
     @with_transaction()
     def test_supplier_invoice_sii_payload(self):
         "Test Supplier Invoice SII Payload"
-        pool = Pool()
+        pool = tx.pool
         FiscalYear = pool.get('account.fiscalyear')
         Tax = pool.get('account.tax')
         company = create_company()
@@ -510,7 +510,7 @@ class AccountEsSiiTestCase(ModuleTestCase):
     @with_transaction()
     def test_supplier_intracomunitary_invoice_sii_payload(self):
         "Test Supplier Intracomunitary Invoice SII Payload"
-        pool = Pool()
+        pool = tx.pool
         FiscalYear = pool.get('account.fiscalyear')
         Tax = pool.get('account.tax')
         company = create_company()
@@ -557,7 +557,7 @@ class AccountEsSiiTestCase(ModuleTestCase):
     @with_transaction()
     def test_taxes_excluded_from_sii_taxes(self):
         "Test Taxes excluded from SII"
-        pool = Pool()
+        pool = tx.pool
         FiscalYear = pool.get('account.fiscalyear')
         Tax = pool.get('account.tax')
         company = create_company()

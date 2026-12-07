@@ -8,14 +8,14 @@ import dateutil
 import shopify
 from shopify.resources.fulfillment import FulfillmentV2
 
+from trytond import tx
 from trytond.i18n import gettext
 from trytond.model import ModelView, Unique, fields
 from trytond.modules.currency.fields import Monetary
 from trytond.modules.product import round_price
 from trytond.modules.sale.exceptions import SaleConfirmError
-from trytond.pool import Pool, PoolMeta
+from trytond.pool import PoolMeta
 from trytond.pyson import Eval
-from trytond.transaction import Transaction
 
 from .common import IdentifierMixin
 from .exceptions import ShopifyError
@@ -47,7 +47,7 @@ class Sale(IdentifierMixin, metaclass=PoolMeta):
 
     @classmethod
     def get_from_shopify(cls, shop, order, sale=None):
-        pool = Pool()
+        pool = tx.pool
         Party = pool.get('party.party')
         Address = pool.get('party.address')
         ContactMechanism = pool.get('party.contact_mechanism')
@@ -150,7 +150,7 @@ class Sale(IdentifierMixin, metaclass=PoolMeta):
         return method
 
     def create_invoice(self):
-        pool = Pool()
+        pool = tx.pool
         Currency = pool.get('currency.currency')
         invoice = super().create_invoice()
         if invoice and self.shopify_tax_adjustment:
@@ -204,7 +204,7 @@ class Sale(IdentifierMixin, metaclass=PoolMeta):
 
         The transaction is committed if fulfillment is created.
         """
-        pool = Pool()
+        pool = tx.pool
         Payment = pool.get('account.payment')
         with self.web_shop.shopify_session():
             for shipment in self.shipments:
@@ -217,7 +217,7 @@ class Sale(IdentifierMixin, metaclass=PoolMeta):
                                 error="\n".join(
                                     fulfillment.errors.full_messages())))
                     shipment.set_shopify_identifier(self, fulfillment.id)
-                    Transaction().commit()
+                    tx.transaction.commit()
                 elif shipment.state == 'cancelled':
                     fulfillment_id = shipment.get_shopify_identifier(self)
                     if fulfillment_id:
@@ -272,7 +272,7 @@ class Sale(IdentifierMixin, metaclass=PoolMeta):
         return refund
 
     def get_shopify_refund_line_items(self, fulfillable_quantities):
-        pool = Pool()
+        pool = tx.pool
         Uom = pool.get('product.uom')
 
         assert self.shipment_state == 'sent'
@@ -311,7 +311,7 @@ class Sale_ShipmentCost(metaclass=PoolMeta):
 
     @classmethod
     def get_from_shopify(cls, shop, order, sale=None):
-        pool = Pool()
+        pool = tx.pool
         Tax = pool.get('account.tax')
 
         sale = super().get_from_shopify(shop, order, sale=sale)
@@ -350,7 +350,7 @@ class Line(IdentifierMixin, metaclass=PoolMeta):
 
     @classmethod
     def get_from_shopify(cls, sale, line_item, quantity, line=None):
-        pool = Pool()
+        pool = tx.pool
         Product = pool.get('product.product')
         Tax = pool.get('account.tax')
 
@@ -419,7 +419,7 @@ class Line_Discount(metaclass=PoolMeta):
 
     @classmethod
     def get_from_shopify(cls, sale, line_item, quantity, line=None):
-        pool = Pool()
+        pool = tx.pool
         Tax = pool.get('account.tax')
         line = super().get_from_shopify(sale, line_item, quantity, line=line)
         line.base_price = round_price(Tax.reverse_compute(

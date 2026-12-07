@@ -9,19 +9,17 @@ from unittest.mock import Mock, patch
 
 from lxml import etree
 
-from trytond.exceptions import UserError
+from trytond import tx
 from trytond.modules.account.tests import create_chart
 from trytond.modules.account_payment_sepa.payment import CAMT054
 from trytond.modules.company.tests import (
     CompanyTestMixin, create_company, set_company)
 from trytond.modules.currency.tests import create_currency
-from trytond.pool import Pool
 from trytond.tests.test_tryton import ModuleTestCase, with_transaction
-from trytond.transaction import Transaction
 
 
 def setup_environment():
-    pool = Pool()
+    pool = tx.pool
     Address = pool.get('party.address')
     Party = pool.get('party.party')
     Bank = pool.get('bank')
@@ -48,7 +46,7 @@ def setup_environment():
 
 
 def setup_accounts(bank, company, customer):
-    pool = Pool()
+    pool = tx.pool
     Account = pool.get('bank.account')
     return Account.create([{
                 'bank': bank,
@@ -68,7 +66,7 @@ def setup_accounts(bank, company, customer):
 
 
 def setup_mandate(company, customer, account):
-    pool = Pool()
+    pool = tx.pool
     Mandate = pool.get('account.payment.sepa.mandate')
     Date = pool.get('ir.date')
     return Mandate.create([{
@@ -84,7 +82,7 @@ def setup_mandate(company, customer, account):
 
 
 def setup_journal(flavor, kind, company, account):
-    pool = Pool()
+    pool = tx.pool
     Journal = pool.get('account.payment.journal')
     journal = Journal()
     journal.name = flavor
@@ -101,7 +99,7 @@ def setup_journal(flavor, kind, company, account):
 
 def validate_file(flavor, kind, xsd=None):
     'Test generated files are valid'
-    pool = Pool()
+    pool = tx.pool
     Payment = pool.get('account.payment')
     PaymentGroup = pool.get('account.payment.group')
     Date = pool.get('ir.date')
@@ -133,7 +131,7 @@ def validate_file(flavor, kind, xsd=None):
 
         session_id, _, _ = ProcessPayment.create()
         process_payment = ProcessPayment(session_id)
-        with Transaction().set_context(
+        with tx.transaction.set_context(
                 active_model=Payment.__name__, active_ids=[payment.id]):
             _, data = process_payment.do_process(None)
         group, = PaymentGroup.browse(data['res_id'])
@@ -195,7 +193,7 @@ class AccountPaymentSepaTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_sepa_mandate_sequence(self):
         'Test SEPA mandate sequence'
-        pool = Pool()
+        pool = tx.pool
         Configuration = pool.get('account.configuration')
         Sequence = pool.get('ir.sequence')
         SequenceType = pool.get('ir.sequence.type')
@@ -227,7 +225,7 @@ class AccountPaymentSepaTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_identification_unique(self):
         'Test unique identification constraint'
-        pool = Pool()
+        pool = tx.pool
         Party = pool.get('party.party')
         Mandate = pool.get('account.payment.sepa.mandate')
 
@@ -263,7 +261,7 @@ class AccountPaymentSepaTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_payment_sepa_bank_account_number(self):
         'Test Payment.sepa_bank_account_number'
-        pool = Pool()
+        pool = tx.pool
         Payment = pool.get('account.payment')
         Mandate = pool.get('account.payment.sepa.mandate')
         AccountNumber = pool.get('bank.account.number')
@@ -302,7 +300,7 @@ class AccountPaymentSepaTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_payment_sequence_type(self):
         'Test payment sequence type'
-        pool = Pool()
+        pool = tx.pool
         Date = pool.get('ir.date')
         Payment = pool.get('account.payment')
         ProcessPayment = pool.get('account.payment.process', type='wizard')
@@ -337,7 +335,7 @@ class AccountPaymentSepaTestCase(CompanyTestMixin, ModuleTestCase):
 
             session_id, _, _ = ProcessPayment.create()
             process_payment = ProcessPayment(session_id)
-            with Transaction().set_context(
+            with tx.transaction.set_context(
                     active_model=Payment.__name__, active_ids=[payment.id]):
                 _, data = process_payment.do_process(None)
 
@@ -368,7 +366,7 @@ class AccountPaymentSepaTestCase(CompanyTestMixin, ModuleTestCase):
             session_id, _, _ = ProcessPayment.create()
             process_payment = ProcessPayment(session_id)
             payment_ids = [p.id for p in payments]
-            with Transaction().set_context(
+            with tx.transaction.set_context(
                     active_model=Payment.__name__, active_ids=payment_ids):
                 _, data = process_payment.do_process(None)
 
@@ -380,7 +378,7 @@ class AccountPaymentSepaTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_payment_sequence_type_ordered_date(self):
         "Test sequence type by ordered date"
-        pool = Pool()
+        pool = tx.pool
         Date = pool.get('ir.date')
         Payment = pool.get('account.payment')
         ProcessPayment = pool.get('account.payment.process', type='wizard')
@@ -430,7 +428,7 @@ class AccountPaymentSepaTestCase(CompanyTestMixin, ModuleTestCase):
             session_id, _, _ = ProcessPayment.create()
             process_payment = ProcessPayment(session_id)
             payment_ids = [p.id for p in payments]
-            with Transaction().set_context(
+            with tx.transaction.set_context(
                     active_model=Payment.__name__, active_ids=payment_ids):
                 _, data = process_payment.do_process(None)
             self.assertEqual(
@@ -440,7 +438,7 @@ class AccountPaymentSepaTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def handle_camt054(self, flavor):
         'Handle camt.054'
-        pool = Pool()
+        pool = tx.pool
         Message = pool.get('account.payment.sepa.message')
 
         message_file = os.path.join(os.path.dirname(__file__),
@@ -492,7 +490,7 @@ class AccountPaymentSepaTestCase(CompanyTestMixin, ModuleTestCase):
     @with_transaction()
     def test_sepa_mandate_report(self):
         'Test sepa mandate report'
-        pool = Pool()
+        pool = tx.pool
         Report = pool.get('account.payment.sepa.mandate', type='report')
 
         environment = setup_environment()
