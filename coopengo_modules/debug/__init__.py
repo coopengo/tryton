@@ -66,6 +66,10 @@ def refuse_activation_in_production(pool, update):
     modules = Module.search([('name', '=', 'debug')])
     state = modules[0].state if modules else None
     if state in {'activated', 'to upgrade', 'to remove'}:
+        if state != 'to remove' and Configuration(1).production:
+            logger.error(
+                'The debug module is activated on a production database, '
+                'it must be removed.')
         return
     if Configuration(1).production:
         raise UserError(
