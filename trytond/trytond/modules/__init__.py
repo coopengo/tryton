@@ -577,6 +577,7 @@ def load_modules(
         update = update[:]
     else:
         update = []
+
     def migrate_modules(cursor):
         modules_in_dir = get_modules(pool.test)
         modules_to_migrate = {}
