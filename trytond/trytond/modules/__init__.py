@@ -549,31 +549,32 @@ def is_production():
     return config.getboolean('debug', 'production', default=False)
 
 
-def remove_debug_module(cursor):
-    '''
-    Force the uninstallation of the debug module: it is set 'to remove' so
-    that the standard removal deletes all its records (menus, actions,
-    access...), or back to 'not activated' if it was only to be activated.
-    Return True if debug must be removed by this update.
-    '''
-    cursor.execute(*ir_module.select(ir_module.state,
-            where=ir_module.name == 'debug'))
-    row = cursor.fetchone()
-    if not row:
-        return False
-    state, = row
-    if state in {'activated', 'to upgrade'}:
-        new_state = 'to remove'
-    elif state == 'to activate':
-        new_state = 'not activated'
+# Tables of the debug module, dropped with it on production databases
+DEBUG_TABLES = [
+    'debug_model',
+    'debug_model_field',
+    'debug_model_field_on_change',
+    'debug_model_field_on_change_with',
+    'debug_model_method',
+    'debug_model_method_mro',
+    'debug_model_mro',
+    'debug_model_view',
+    ]
+
+
+def drop_debug_tables(cursor):
+    from trytond import backend
+    tables = [t for t in DEBUG_TABLES if backend.TableHandler.table_exist(t)]
+    if not tables:
+        return
+    logger.critical('dropping debug tables: %s', ', '.join(tables))
+    if backend.name == 'sqlite':
+        for table in tables:
+            cursor.execute('DROP TABLE "%s"' % table)
     else:
-        return state == 'to remove'
-    logger.critical(
-        'debug module (%s) is forbidden on a production database, '
-        'setting it to %s', state, new_state)
-    cursor.execute(*ir_module.update([ir_module.state], [new_state],
-            where=ir_module.name == 'debug'))
-    return True
+        # In one statement as the tables reference each other
+        cursor.execute('DROP TABLE %s' % ', '.join(
+                '"%s"' % t for t in tables))
 
 
 def load_modules(
@@ -616,6 +617,19 @@ def load_modules(
                 logger.critical(f'To uninstall {module_in_db} you should set'
                     ' COOG_AUTO_UNINSTALL environnement variable')
                 sys.exit(1)
+
+        # The debug module is forbidden on production databases: it is
+        # dropped with its tables (its xml records are removed by coog)
+        if not pool.test and is_production():
+            cursor.execute(*ir_module.select(ir_module.state,
+                    where=ir_module.name == 'debug'))
+            row = cursor.fetchone()
+            if row and row[0] != 'not activated':
+                logger.critical(
+                    'debug module (%s) is forbidden on a production '
+                    'database, dropping it', row[0])
+                modules_to_migrate['debug'] = ('to_drop', None)
+            drop_debug_tables(cursor)
 
         def rename(cursor, table_name, old_name, new_name, var_name):
             table = Table(table_name)
@@ -725,13 +739,8 @@ def load_modules(
 
         with transaction.set_context(_no_trigger=True), \
                 transaction.connection.cursor() as cursor:
-            # Whether this update uninstalls the debug module (production
-            # database)
-            remove_debug = False
             if update:
                 migrate_modules(cursor)
-                remove_debug = (not pool.test and is_production()
-                    and remove_debug_module(cursor))
 
                 cursor.execute(*ir_module.select(ir_module.name,
                         where=ir_module.state.in_(('activated', 'to activate',
@@ -752,14 +761,6 @@ def load_modules(
                     update += e.missings
 
             load_module_graph(graph, pool, update, lang, indexes)
-
-            if remove_debug:
-                # The upgrade of a parent (ir with --all) propagates
-                # 'to upgrade' to its children in load_module_graph
-                cursor.execute(*ir_module.update(
-                        [ir_module.state], ['to remove'],
-                        where=(ir_module.name == 'debug')
-                        & (ir_module.state != 'not activated')))
 
             Configuration = pool.get('ir.configuration')
             Configuration(1).check()
