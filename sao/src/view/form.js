@@ -4310,9 +4310,6 @@ function hide_x2m_body(widget) {
                 window.setTimeout(() => hide_x2m_body(this));
             }
         },
-        get _styled_el() {
-            return null;
-        },
         get_access: function(type) {
             var model = this.attributes.relation;
             if (model) {
