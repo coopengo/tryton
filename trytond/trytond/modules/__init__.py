@@ -541,12 +541,23 @@ def register_classes(with_test=False):
         MODULES.append(module_name)
 
 
-def is_production():
+def is_production(cursor):
     '''
-    Production databases are flagged by the [debug] production option,
-    set only on production environments (TRYTOND_DEBUG__PRODUCTION=True).
+    Return whether the database is flagged as production, read in SQL as it
+    is called before the pool is loaded.
+    A database without the production column predates 8.0: its migration
+    flags it as production, so it is considered as such.
     '''
-    return config.getboolean('debug', 'production', default=False)
+    from trytond import backend
+    if not backend.TableHandler.table_exist(ir_configuration._name):
+        return False
+    cursor.execute(*ir_configuration.select(limit=0))
+    if 'production' not in {c[0] for c in cursor.description}:
+        return True
+    cursor.execute(*ir_configuration.select(
+            ir_configuration.production, limit=1))
+    row = cursor.fetchone()
+    return bool(row and row[0])
 
 
 # Tables of the debug module, dropped with it on production databases
@@ -620,7 +631,7 @@ def load_modules(
 
         # The debug module is forbidden on production databases: it is
         # dropped with its tables (its xml records are removed by coog)
-        if not pool.test and is_production():
+        if not pool.test and is_production(cursor):
             cursor.execute(*ir_module.select(ir_module.state,
                     where=ir_module.name == 'debug'))
             row = cursor.fetchone()
