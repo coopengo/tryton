@@ -723,7 +723,7 @@ def load_modules(
             if update:
                 migrate_modules(cursor)
                 remove_debug = (not pool.test
-                    and config.getboolean('debug', 'allowed', default=False)
+                    and not config.getboolean('debug', 'allowed', default=False)
                     and remove_debug_module(cursor))
 
                 cursor.execute(*ir_module.select(ir_module.name,
