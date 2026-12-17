@@ -22,12 +22,12 @@ from . import ir
 logger = logging.getLogger('trytond:debug_module')
 
 
-def _is_production():
+def _is_allowed():
     '''
         Production databases are flagged by the [debug] production option,
-        set only on production environments (TRYTOND_DEBUG__PRODUCTION=True).
+        set only on production environments (TRYTOND_DEBUG__ALLOWED=True).
     '''
-    return config.getboolean('debug', 'production', default=False)
+    return config.getboolean('debug', 'allowed', default=False)
 
 
 def refuse_debug_activation_in_production():
@@ -46,7 +46,7 @@ def refuse_debug_activation_in_production():
     @wraps(activate)
     def patched_activate(cls, modules):
         activate(cls, modules)
-        if Pool.test or not _is_production():
+        if Pool.test or _is_allowed():
             return
         if cls.search([('name', '=', 'debug'), ('state', '=', 'to activate')]):
             raise UserError(
@@ -74,12 +74,12 @@ def refuse_activation_in_production(pool, update):
     modules = Module.search([('name', '=', 'debug')])
     state = modules[0].state if modules else None
     if state in {'activated', 'to upgrade', 'to remove'}:
-        if state != 'to remove' and _is_production():
+        if state != 'to remove' and not _is_allowed():
             logger.error(
                 'The debug module is activated on a production database, '
                 'it must be removed.')
         return
-    if _is_production():
+    if not _is_allowed():
         raise UserError(
             'The debug module can not be activated on a production database.')
 
