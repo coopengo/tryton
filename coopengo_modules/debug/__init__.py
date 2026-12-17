@@ -24,8 +24,9 @@ logger = logging.getLogger('trytond:debug_module')
 
 def _is_allowed():
     '''
-        Production databases are flagged by the [debug] production option,
-        set only on production environments (TRYTOND_DEBUG__ALLOWED=True).
+        Debug activation is refused unless the [debug] allowed option is set
+        (TRYTOND_DEBUG__ALLOWED=True), which only non-production environments
+        do.
     '''
     return config.getboolean('debug', 'allowed', default=False)
 
