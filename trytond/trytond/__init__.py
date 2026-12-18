@@ -9,7 +9,10 @@ from email import charset
 
 import __main__
 from lxml import etree, objectify
-from ._safe_genshi import genshi_patch
+# Coog applies its own genshi sandbox (_safe_genshi_coog), see
+# tests/test_genshi_coog.py
+# from ._safe_genshi import genshi_patch
+from ._safe_genshi_coog import genshi_patch_coog
 
 try:
     from requests import utils as requests_utils
@@ -47,4 +50,5 @@ if requests_utils:
 
 decimal.DefaultContext.prec = int(os.environ.get('TRYTOND_DECIMAL_PREC', 28))
 
-genshi_patch()
+# genshi_patch()
+genshi_patch_coog()
