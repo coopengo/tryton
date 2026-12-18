@@ -7,7 +7,7 @@ import time
 import trytond.config as config
 from trytond import tx
 from trytond.protocols.wrappers import (
-    allow_null_origin, with_pool, with_pool_by_config, with_transaction)
+    abort, allow_null_origin, with_pool, with_pool_by_config, with_transaction)
 from trytond.wsgi import app
 
 logger = logging.getLogger(__name__)
