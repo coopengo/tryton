@@ -7,6 +7,7 @@ from unittest.mock import Mock, sentinel
 
 from werkzeug.routing import Map, Rule
 
+import trytond.config as config
 from trytond import tx
 from trytond import security
 from trytond.exceptions import TrytonException
@@ -363,3 +364,15 @@ class TrytonWSGITestCase(RouteTestCase):
             f'/{self.db_name}/session_required',
             headers=[('Authorization', session_hdr)])
         self.assertEqual(response.status_code, HTTPStatus.UNAUTHORIZED)
+
+    def test_user_application_delete_too_many_attempts(self):
+        "Test deleting a user application above max attempts returns 429"
+        max_attempt = config.get('session', 'max_attempt')
+        config.set('session', 'max_attempt', '-1')
+        self.addCleanup(config.set, 'session', 'max_attempt', max_attempt)
+
+        response = self.client().delete(
+            f'/{self.db_name}/user/application/',
+            json={'user': 'user', 'key': 'key', 'application': 'test'})
+        self.assertEqual(
+            response.status_code, HTTPStatus.TOO_MANY_REQUESTS)
