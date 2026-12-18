@@ -11,6 +11,10 @@ from email import charset
 
 import __main__
 from lxml import etree, objectify
+# Coog applies its own genshi sandbox (_safe_genshi_coog), see
+# tests/test_genshi_coog.py
+# from ._safe_genshi import genshi_patch
+from ._safe_genshi_coog import genshi_patch_coog
 
 __version__ = "8.0.6"
 __series__ = '.'.join(__version__.split('.')[:2])
@@ -35,6 +39,9 @@ etree.set_default_parser(etree.XMLParser(resolve_entities=False))
 objectify.set_default_parser(objectify.makeparser(resolve_entities=False))
 
 decimal.DefaultContext.prec = int(os.environ.get('TRYTOND_DECIMAL_PREC', 28))
+
+# genshi_patch()
+genshi_patch_coog()
 
 
 class _RequestPatchFinder:
