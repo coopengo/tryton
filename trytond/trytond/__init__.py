@@ -5,7 +5,10 @@ import time
 import warnings
 from email import charset
 
-from ._safe_genshi import genshi_patch
+# Coog applies its own genshi sandbox (_safe_genshi_coog), see
+# tests/test_genshi_coog.py
+# from ._safe_genshi import genshi_patch
+from ._safe_genshi_coog import genshi_patch_coog
 
 __version__ = "5.6.4"
 
@@ -19,4 +22,5 @@ if time.tzname[0] != 'UTC':
 # set email encoding for utf-8 to 'quoted-printable'
 charset.add_charset('utf-8', charset.QP, charset.QP)
 
-genshi_patch()
+# genshi_patch()
+genshi_patch_coog()
