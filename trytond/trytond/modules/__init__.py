@@ -410,12 +410,15 @@ def register_classes(with_test=False):
         MODULES.append(module)
 
 
-def remove_debug_module(cursor):
+def remove_debug_module(cursor, pool):
     '''
-    Force the uninstallation of the debug module: it is set 'to remove' so
-    that the standard removal deletes all its records (menus, actions,
-    access...), or back to 'not activated' if it was only to be activated.
+    Force the uninstallation of the debug module unless [debug] allowed is
+    set: it is set 'to remove' so that the standard removal deletes all its
+    records (menus, actions, access...), or back to 'not activated' if it was
+    only to be activated.
     '''
+    if pool.test or config.getboolean('debug', 'allowed', default=False):
+        return
     cursor.execute(*ir_module.select(ir_module.state,
             where=ir_module.name == 'debug'))
     row = cursor.fetchone()
@@ -577,10 +580,7 @@ def load_modules(
 
             if update:
                 migrate_modules(cursor)
-                if (not pool.test
-                        and not config.getboolean(
-                            'debug', 'allowed', default=False)):
-                    remove_debug_module(cursor)
+                remove_debug_module(cursor, pool)
 
                 cursor.execute(*ir_module.select(ir_module.name,
                         where=ir_module.state.in_(('activated', 'to activate',
