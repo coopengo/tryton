@@ -712,7 +712,7 @@ def load_modules(
                 delete(cursor, 'ir_module', old_name, 'name')
 
     def _load_modules(update):
-        global res
+        nonlocal res
         transaction = Transaction()
 
         with transaction.set_context(_no_trigger=True), \
