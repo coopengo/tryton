@@ -245,7 +245,7 @@ def load_module_graph(graph, pool, update=None, lang=None):
                     elif package_state != 'to remove':
                         package_state = 'to activate'
                 for child in node:
-                    if (module2state[child.name] == 'to remove'
+                    if (module2state.get(child.name) == 'to remove'
                             or package_state == 'to remove'):
                         # Neither cancel nor spread a removal: the modules
                         # which depend on a removed module are set to remove
