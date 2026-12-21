@@ -178,7 +178,9 @@ class Pool(object):
                 restart = not load_modules(self.database_name, self,
                     update=update, lang=lang, activatedeps=activatedeps)
             if restart:
-                self.init()
+                # Modules have been removed: reload the pool without them with
+                # an update so that their models and fields are cleaned
+                self.init(update=['ir', 'res'])
             # ABDC: inter-workers communication
             if update:
                 iwc.broadcast_init_pool(self.database_name)
