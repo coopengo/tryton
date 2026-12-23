@@ -27,6 +27,7 @@ except ImportError:
 
 from genshi.filters import Translator
 
+from trytond._safe_python_coog import ModuleNamespace
 from trytond.i18n import gettext
 from trytond.pool import Pool, PoolBase
 from trytond.transaction import Transaction
@@ -45,6 +46,9 @@ except ImportError:
     Manifest, MANIFEST = None, None
 
 logger = logging.getLogger(__name__)
+
+# What templates get as datetime: its names, read-only
+DATETIME_NAMESPACE = ModuleNamespace(datetime)
 
 
 MIMETYPES = {
@@ -279,7 +283,7 @@ class Report(URLMixin, PoolBase):
         report_context['format_timedelta'] = cls.format_timedelta
         report_context['format_currency'] = cls.format_currency
         report_context['format_number'] = cls.format_number
-        report_context['datetime'] = datetime
+        report_context['datetime'] = DATETIME_NAMESPACE
 
         return report_context
 

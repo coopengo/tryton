@@ -2,6 +2,9 @@
 # this repository contains the full copyright notices and license terms.
 import unittest
 import datetime
+import types
+
+from trytond._safe_python_coog import ModuleNamespace
 from trytond.tests.test_tryton import activate_module, with_transaction
 from trytond.report.report import Report
 
@@ -12,6 +15,16 @@ class ReportTestCase(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         activate_module('tests')
+
+    @with_transaction()
+    def test_context_datetime(self):
+        "Test the context gives the names of datetime, not the module"
+        context = Report.get_context([], {})
+        self.assertIsInstance(context['datetime'], ModuleNamespace)
+        self.assertIs(context['datetime'].date, datetime.date)
+        self.assertFalse([
+                name for name, value in vars(context['datetime']).items()
+                if isinstance(value, types.ModuleType)])
 
 
 def create_test_format_timedelta(i, in_, out):
